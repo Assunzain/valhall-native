@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import dev.nxnative.android.BuildConfig;
-import dev.nxnative.android.Prefs;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -263,26 +262,26 @@ public final class PnkFeedClient {
 
     /** Whether remote `.pnk` feed downloads are on: the player's choice, and until there is one off in a release and on in every other build. An answer of "not now" counts as a no. */
     public static boolean feedAllowed(Context c) {
-        SharedPreferences p = Prefs.open(c, PREFS);
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         return p.getBoolean(KEY_ALLOWED, !BuildConfig.NX_RELEASE && !p.getBoolean(KEY_PROMPT_SEEN, false));
     }
 
     /** Whether the first-start kit feed prompt should be shown (feed is off and the user has not dismissed it). */
     public static boolean feedPromptNeeded(Context c) {
-        return !feedAllowed(c) && !Prefs.open(c, PREFS).getBoolean(KEY_PROMPT_SEEN, false);
+        return !feedAllowed(c) && !c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PROMPT_SEEN, false);
     }
 
     /** Whether the player said yes or no to it, in the setup or in Settings */
-    public static boolean feedAnswered(Context c) { return Prefs.open(c, PREFS).getBoolean(KEY_PROMPT_SEEN, false); }
+    public static boolean feedAnswered(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PROMPT_SEEN, false); }
 
     /** Marks the first-start kit feed prompt as seen without enabling automatic feed downloads. */
     public static void markFeedPromptSeen(Context c) {
-        Prefs.open(c, PREFS).edit().putBoolean(KEY_PROMPT_SEEN, true).commit();
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PROMPT_SEEN, true).commit();
     }
 
     /** Persists the user's choice for remote `.pnk` feed downloads. */
     public static void allowFeed(Context c, boolean allow) {
-        Prefs.open(c, PREFS).edit()
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean(KEY_ALLOWED, allow)
                 .putBoolean(KEY_PROMPT_SEEN, true)
                 .commit();
@@ -290,7 +289,7 @@ public final class PnkFeedClient {
 
     /** Returns the configured HTTPS base URL (defaults to {@link #DEFAULT_BASE_URL}). */
     public static String baseUrl(Context c) {
-        String configured = Prefs.open(c, PREFS).getString(KEY_BASE_URL, DEFAULT_BASE_URL);
+        String configured = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BASE_URL, DEFAULT_BASE_URL);
         if (configured == null || configured.trim().isEmpty()) {
             return DEFAULT_BASE_URL;
         }
@@ -303,12 +302,12 @@ public final class PnkFeedClient {
         String raw = url == null || url.trim().isEmpty() ? DEFAULT_BASE_URL : url.trim();
         if (!raw.endsWith("/")) raw = raw + "/";
         requireHttpsUrl(raw);
-        Prefs.open(c, PREFS).edit().putString(KEY_BASE_URL, raw).commit();
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_BASE_URL, raw).commit();
     }
 
     /** Reads the last verified cached feed snapshot without performing network I/O. */
     public static FeedSnapshot readCachedSnapshot(Context c) {
-        SharedPreferences p = Prefs.open(c, PREFS);
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long serial = Math.max(0L, p.getLong(KEY_LAST_SERIAL, 0L));
         String lastGen = p.getString(KEY_LAST_GENERATED_AT, "");
         long fetchedAt = Math.max(0L, p.getLong(KEY_LAST_FETCHED_MS, 0L));
@@ -346,7 +345,7 @@ public final class PnkFeedClient {
      * is. null: every update is offered, as after the player installed the newest
      */
     public static void hold(Context c, String titleId, String version) {
-        SharedPreferences.Editor e = Prefs.open(c, PREFS).edit();
+        SharedPreferences.Editor e = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
         String key = KEY_HELD + PnkStore.requireTitleId(titleId);
         if (version == null) e.remove(key); else e.putString(key, version);
         e.commit();
@@ -354,7 +353,7 @@ public final class PnkFeedClient {
 
     private static Map<String, String> held(Context c) {
         Map<String, String> out = new HashMap<>();
-        for (Map.Entry<String, ?> e : Prefs.open(c, PREFS).getAll().entrySet())
+        for (Map.Entry<String, ?> e : c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getAll().entrySet())
             if (e.getKey().startsWith(KEY_HELD) && e.getValue() instanceof String) out.put(e.getKey().substring(KEY_HELD.length()), (String) e.getValue());
         return out;
     }
@@ -444,7 +443,7 @@ public final class PnkFeedClient {
             }
         }
 
-        SharedPreferences prefs = Prefs.open(c, PREFS);
+        SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         FeedWatermark watermark = new FeedWatermark(
                 prefs.getLong(KEY_LAST_SERIAL, 0L),
                 prefs.getString(KEY_LAST_GENERATED_AT, ""));
@@ -1036,7 +1035,7 @@ public final class PnkFeedClient {
     }
 
     private static FeedSnapshot storeError(Context c, String message) {
-        SharedPreferences p = Prefs.open(c, PREFS);
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         p.edit().putString(KEY_LAST_ERROR, message).commit();
         return new FeedSnapshot(
                 false,
