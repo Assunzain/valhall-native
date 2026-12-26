@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import dev.peanuts.build.PnkFeedClient;
 import dev.peanuts.build.PnkImporter;
 import dev.peanuts.build.PnkStore;
+import dev.peanuts.build.PnkTrust;
 
 /**
  * The downloads and installs of build kits and companions the player asked for: one after the other, off the main thread, going on when the page that shows
