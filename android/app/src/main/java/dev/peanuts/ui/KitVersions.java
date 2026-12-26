@@ -253,9 +253,21 @@ final class KitVersions {
             r.addView(t);
             PUi.add(c, r, 6);
         }
-        if (e.says != null) {   // what it means for this phone; every test is behind All tests
-            PUi.add(c, PUi.text(a, e.says.words(), 13, KitRow.ink(e.says), 600), 6);
-            PUi.add(c, PUi.small(a, (e.game == null ? "" : "With game version " + e.game + ". ") + e.says.stage.words), 1);
+        if (e.says != null) {   // distinguish a verified local match from a report on another GPU
+            String fit;
+            if (e.me == null || e.me.group == null) {
+                fit = "Your GPU family could not be identified. Compatibility with this device is unknown.";
+            } else if (e.says.scope == KitRun.Says.Scope.OTHER_GPU) {
+                fit = "Not tested on your GPU (" + e.me.gpu + "). Reported elsewhere: "
+                        + (e.says.run == null ? "another GPU" : e.says.run.where()) + ".";
+            } else if (e.says.scope == KitRun.Says.Scope.OTHER_DRIVER) {
+                fit = "Not tested with this driver's profile. Reported with "
+                        + (e.says.run == null ? "another driver" : e.says.run.where()) + ".";
+            } else {
+                fit = e.says.words();
+            }
+            PUi.add(c, PUi.text(a, fit, 13, KitRow.ink(e.says), 600), 6);
+            PUi.add(c, PUi.small(a, (e.game == null ? "" : "With game version " + e.game + ". ") + "Best reported result: " + e.says.stage.words), 1);
         }
         if (!e.notes.isEmpty()) {
             LinearLayout n = KitsUi.version(a, null, null, e.notes, false);
