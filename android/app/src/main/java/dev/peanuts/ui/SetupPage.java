@@ -94,7 +94,7 @@ final class SetupPage {
         st.firmware = PeanutsPrefs.hasFonts(a);
         st.gameFolders = PeanutsPrefs.gameDirs(a).size();
         st.addonFolders = PeanutsPrefs.addonDirs(a).size();
-        st.keysLater = PeanutsPrefs.setupMark(a, "keys_later");
+        st.keysLater = PeanutsPrefs.setupMark(a, "keys_later");\n        st.firmwareLater = PeanutsPrefs.setupMark(a, "firmware_later");
         st.furthest = SetupSteps.further(SetupSteps.of(PeanutsPrefs.setupStep(a)), SetupSteps.of(PeanutsPrefs.setupFurthest(a)));   // an older app's setup kept only its step
         return st;
     }
