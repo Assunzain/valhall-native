@@ -30,7 +30,6 @@ import java.util.Locale;
 import java.util.function.Predicate;
 
 import dev.peanuts.PeanutsPrefs;
-import dev.peanuts.app.PeanutBackgroundView;
 import dev.peanuts.app.R;
 import dev.peanuts.build.BuildLogBundle;
 import dev.peanuts.build.Kits;
@@ -73,7 +72,6 @@ public final class KitsPage extends Activity {
         getWindow().setDecorFitsSystemWindows(false);
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(PUi.col(this, R.color.pn_bg));
-        frame.addView(new PeanutBackgroundView(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.addView(header());
