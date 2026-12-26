@@ -333,7 +333,12 @@ final class SetupPage {
     static void resumed(Activity a) {
         if (a != owner || root == null || !(root.getParent() instanceof LinearLayout) || !needed(a)) return;
         chrome((LinearLayout) root.getParent(), false);   // also before the window is attached (the first start)
-        if (Environment.isExternalStorageManager() != drawnWithAccess) Library.changed(a);   // back from Android's All files access page: the step without its access chip, and a scan
+        boolean accessNow = Environment.isExternalStorageManager();
+        // Android vendors sometimes return without a reliable permission-change callback. If the
+        // user is still on this step and access is already granted, force the setup state to be
+        // rebuilt so Continue replaces the stale Allow access action.
+        if (accessNow && current(a) == Step.ACCESS) Library.changed(a);
+        else if (accessNow != drawnWithAccess) Library.changed(a);
     }
 
     /** Home's header and upstream's file access card (what stands before the box) hidden for the setup, shown again after it */
@@ -472,7 +477,10 @@ final class SetupPage {
             return;
         }
         body.addView(PUi.text(a, "Android opens its page for this app: turn the switch on, then come back here.", 13, R.color.bn_text_2, 400));
-        buttons.add(primary = main(a, "Allow access", "lock", v -> LibrarySettings.openAccessSettings(a)));
+        buttons.add(primary = main(a, "Allow access", "lock", v -> {
+            if (Environment.isExternalStorageManager()) Library.changed(a);
+            else LibrarySettings.openAccessSettings(a);
+        }));
     }
 
     private static void keys(Activity a, LinearLayout body, SetupSteps.State st, List<View> buttons) {
