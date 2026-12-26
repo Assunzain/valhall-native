@@ -66,7 +66,48 @@ public final class KitRows {
             post(k, KitShelf.companionOf(c, null, titleId, name, t));   // what is installed at once; the catalog may take the network
             Map<String, List<CompanionPort.Item>> all = KitShelf.catalog(false);
             post(k, KitShelf.companionOf(c, all == null ? null : all.get(titleId), titleId, name, t));
+            // Check signed releases for games which have no built-in profile.
+            if (kit != null && t != null && t.status == LibraryScanner.Status.NO_PROFILE
+                    && dev.peanuts.build.PnkFeedClient.feedAllowed(c)) {
+                dev.peanuts.build.PnkFeedClient.FeedSnapshot snap = dev.peanuts.build.PnkFeedClient.syncFeed(c, null);
+                if (snap.signatureVerified && snap.error == null) {
+                    dev.peanuts.build.PnkFeedClient.FeedEntry fresh = dev.peanuts.build.PnkFeedClient.entryFor(c, titleId);
+                    KitShelf.Item offered = KitShelf.kitOf(c, fresh, titleId, name, t);
+                    post(offered, KitShelf.companionOf(c, all == null ? null : all.get(titleId), titleId, name, t));
+                    if (offered.state == KitShelf.State.GET && offered.entry != null && offered.entry.newest() != null)
+                        offerUnsupportedKit(c, offered);
+                }
+            }
         }, "kit-rows").start();
+    }
+
+
+    /** Offers a newly published signed kit when this game has no profile in the app. */
+    private void offerUnsupportedKit(Context c, KitShelf.Item offered) {
+        android.content.SharedPreferences p = c.getSharedPreferences("pnk_game_kit_offers", Context.MODE_PRIVATE);
+        String version = offered.entry.newest().version;
+        String key = offered.titleId + "_" + version;
+        if (p.getBoolean(key, false)) return;
+        p.edit().putBoolean(key, true).apply();
+        a.runOnUiThread(() -> {
+            if (a.isFinishing() || a.isDestroyed()) return;
+            new KitAsk(a, "kit", "Kit available for " + offered.name, "Build Kit " + version)
+                    .say("This game is not supported by the profiles built into this app yet. A signed Build Kit is available and may add the game-specific data needed to build it.")
+                    .card(false, "What this can do", "The kit can add supported game profiles, settings and shader data. It cannot add missing emulator-core features, so a successful build or playable result is not guaranteed.")
+                    .show("Details", () -> KitVersions.open(a, offered, this::load),
+                            "Get kit", () -> KitAsk.get(a, offered, offered.says, version, () -> {
+                                KitRow.start(a, offered, error -> {
+                                    if (error == null) {
+                                        KitsUi.kitChanged();
+                                        Library.rescan(a);
+                                        load();
+                                    } else {
+                                        new Sheet(a).setTitle("Kit download failed").setMessage(KitWork.words(error)).setPositiveButton("OK", null).show();
+                                    }
+                                });
+                                KitAsk.fetching(a, "Getting the Build Kit", offered.name + ", version " + version, offered.key());
+                            }), "Not now", null);
+        });
     }
 
     private void post(KitShelf.Item k, KitShelf.Item c) {
