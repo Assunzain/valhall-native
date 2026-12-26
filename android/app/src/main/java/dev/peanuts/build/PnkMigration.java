@@ -6,7 +6,6 @@ package dev.peanuts.build;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import dev.nxnative.android.Prefs;
 
 import java.io.File;
 import java.io.IOException;
@@ -90,7 +89,7 @@ public final class PnkMigration {
 
     /** Returns `true` when legacy `kits-0.2` data exists and has not been migrated for this schema. */
     public static boolean hasPendingLegacyMigration(Context c) {
-        SharedPreferences p = Prefs.open(c, PREFS);
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (p.getInt(KEY_DONE_VERSION, 0) >= SCHEMA_VERSION) {
             return false;
         }
