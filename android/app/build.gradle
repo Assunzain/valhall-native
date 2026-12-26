@@ -639,13 +639,12 @@ tasks.register('apk', Copy) {
 //   assets/pack/version.txt  the two zips' digest: PackNative unpacks them again only when it changes
 // The Rust library libpeanuts_pack.so (crates/, peanuts-docs/development/rust.md; dev.peanuts.build.PnkNative), part of every APK: cargo builds crates/android-pack-jni
 // for aarch64-linux-android, linked by the NDK's clang for the app's minimum SDK with 16 KB pages, into build/nxrust; the APK takes lib/arm64-v8a/libpeanuts_pack.so
-// from build/nxrust/jni. The crates' dependencies come from third_party/rust-vendor (crates/.cargo/config.toml), so nothing is downloaded. Without cargo or Rust's aarch64-linux-android target the build stops and says how to install them
+// from build/nxrust/jni. Cargo resolves the pinned dependencies from Cargo.lock (crates/.cargo/config.toml); the CI build fetches them on first run. Without cargo or Rust's aarch64-linux-android target the build stops and says how to install them
 def cratesDir = new File(repo, 'crates')
 def nxRustOut = layout.buildDirectory.dir('nxrust')
 def nxRustAndroid = tasks.register('nxRustAndroid') {
     inputs.dir(new File(cratesDir, 'android-pack-jni/src'))
     inputs.files(new File(cratesDir, 'Cargo.toml'), new File(cratesDir, 'Cargo.lock'), new File(cratesDir, 'android-pack-jni/Cargo.toml'), new File(cratesDir, 'rust-toolchain.toml'))
-    inputs.dir(new File(cratesDir, '../third_party/rust-vendor'))   // a dependency's update rebuilds the library
     inputs.property('nxMinSdk', nxMinSdk)   // the linker's API level
     inputs.property('ndkVersion', android.ndkVersion)
     outputs.dir(nxRustOut.map { it.dir('jni') })
