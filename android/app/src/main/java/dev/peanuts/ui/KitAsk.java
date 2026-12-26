@@ -7,7 +7,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 
 import dev.peanuts.PeanutsPrefs;
-import dev.peanuts.app.R;
+import dev.nxnative.android.R;
 import dev.peanuts.build.PnkFeedClient;
 import dev.peanuts.build.PnkStore;
 
@@ -156,7 +156,7 @@ final class KitAsk {
         KitAsk q = new KitAsk(a, "trash", i.companion ? "Remove the companion?" : "Remove this kit?", i.name + ", " + (i.companion ? "companion " : "build kit ") + KitShelf.number(i.have));
         if (i.companion) q.say("It is deleted from this device. The game and its saves stay.").note("The catalog can install it again at any time.");
         else {
-            boolean own = Upstream.profiles().containsKey(i.titleId) && ("\n" + dev.peanuts.app.BuildConfig.NX_PROFILES).contains("\n" + i.titleId + "\t");
+            boolean own = Upstream.profiles().containsKey(i.titleId) && ("\n" + dev.nxnative.android.BuildConfig.NX_PROFILES).contains("\n" + i.titleId + "\t");
             q.say("The game you built keeps working. " + (own ? "The next build uses what the app brings itself." : "To build it again you need a kit."))
                     .note(i.file() ? "It is gone from the app. Your own copy of the file is not touched." : "It can be downloaded again at any time.");
         }
