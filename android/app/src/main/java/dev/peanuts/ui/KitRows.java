@@ -5,7 +5,6 @@ import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Button;
 
 import java.util.List;
 import java.util.Map;
@@ -22,7 +21,6 @@ public final class KitRows {
     private final Runnable changed;
     private final KitRow kit, companion;
     private final PUi.Setting show;
-    private final Button findKit;
     private KitShelf.Item last;
 
     /** changed: the game's kit is another one now (the page says whether the game needs a build), null for a page without the kit's row */
@@ -34,13 +32,6 @@ public final class KitRows {
         kit = withKit ? new KitRow(a, waiting(false), true, this::load) : null;
         companion = new KitRow(a, waiting(true), true, this::load);
         if (kit != null) list.addView(kit, PUi.fill());
-        findKit = withKit ? new Button(a) : null;
-        if (findKit != null) {
-            findKit.setText("Find / update Build Kit");
-            findKit.setAllCaps(false);
-            findKit.setOnClickListener(v -> findBuildKit());
-            list.addView(findKit, PUi.fill());
-        }
         list.addView(companion, PUi.fill());
         show = new PUi.Setting(a, "", "Show the companion", null).value("On the second screen, a TV or beside the game")
                 .toggle(a, !CompanionSection.secondScreen(a, titleId).equals(CompanionSection.OFF), (b, on) -> {
@@ -93,52 +84,6 @@ public final class KitRows {
     }
 
 
-
-    /**
-     * An explicit per-game catalog lookup, independent of scanner status and the optional
-     * automatic-feed preference. PnkFeedClient still verifies signatures and rollback state.
-     */
-    private void findBuildKit() {
-        findKit.setEnabled(false);
-        findKit.setText("Checking signed Build Kits…");
-        Context c = a.getApplicationContext();
-        new Thread(() -> {
-            dev.peanuts.build.PnkFeedClient.FeedSnapshot snap =
-                    dev.peanuts.build.PnkFeedClient.syncFeedManual(c, null);
-            dev.peanuts.build.PnkFeedClient.FeedEntry entry =
-                    snap.signatureVerified && snap.error == null
-                            ? dev.peanuts.build.PnkFeedClient.entryFor(c, titleId) : null;
-            LibraryScanner.Title title = KitShelf.titleOf(c, titleId);
-            KitShelf.Item item = KitShelf.kitOf(c, entry, titleId, name, title);
-            a.runOnUiThread(() -> {
-                if (a.isFinishing() || a.isDestroyed()) return;
-                findKit.setEnabled(true);
-                findKit.setText("Find / update Build Kit");
-                if (!snap.signatureVerified || snap.error != null) {
-                    new Sheet(a).setTitle("Build Kit catalog unavailable")
-                            .setMessage(snap.error == null ? "The signed catalog could not be verified. No kit was installed." : snap.error)
-                            .setPositiveButton("OK", null).show();
-                    return;
-                }
-                if (entry == null) {
-                    String skipped = dev.peanuts.build.PnkFeedClient.skipped(c, titleId);
-                    new Sheet(a).setTitle("No Build Kit listed")
-                            .setMessage(skipped == null
-                                    ? "The verified catalog does not contain a Build Kit for this game's title ID (" + titleId + ")."
-                                    : "This game's kit was not included in the catalog: " + skipped)
-                            .setPositiveButton("OK", null).show();
-                    return;
-                }
-                if (entry.newest() == null) {
-                    new Sheet(a).setTitle("Build Kit needs a newer app")
-                            .setMessage("A kit exists for this game, but none of its versions is compatible with this app version.")
-                            .setPositiveButton("OK", null).show();
-                    return;
-                }
-                KitVersions.open(a, item, this::load);
-            });
-        }, "pnk-game-lookup").start();
-    }
 
     /** Offers a newly published signed kit when this game has no profile in the app. */
     private void offerUnsupportedKit(Context c, KitShelf.Item offered) {
