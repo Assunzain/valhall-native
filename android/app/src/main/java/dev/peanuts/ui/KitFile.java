@@ -145,7 +145,7 @@ final class KitFile {
 
         /** The kit or companion is in place: Home, the pages and the feed's answers are read again */
         private void changed(boolean kit) {
-            if (kit) { KitsUi.kitChanged(); Library.rescan(a, then); } else if (then != null) then.run();
+            if (kit) { KitsUi.kitChanged(); Library.rescan(a); if (then != null) a.getWindow().getDecorView().post(then); } else if (then != null) then.run();
         }
 
         // ---- Reading ----
