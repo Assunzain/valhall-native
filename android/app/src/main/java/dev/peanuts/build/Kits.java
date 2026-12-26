@@ -35,16 +35,21 @@ import java.util.zip.ZipInputStream;
 
 import javax.net.ssl.HttpsURLConnection;
 
-import dev.nxnative.android.BuildConfig;
+import dev.peanuts.app.BuildConfig;
 
 /**
  * Build kits (peanuts-docs/development/BUILD-KITS.md). A remote APK (-PnxKits=remote) carries no game's shader tables: each game's build kit, a zip with what a bundled APK
- * carries for it (dm/games/&lt;title ID&gt;/ and its profiles/ files, at the same paths), is downloaded from the app's own releases when the game is built, checked
+ * carries for it (games/&lt;title ID&gt;/ and its profiles/ files, at the same paths), is downloaded from the app's own releases when the game is built, checked
  * against the manifest's SHA-256 and kept in files/peanuts/kits/&lt;sha256&gt;.zip. The manifest of this app version comes with the APK (assets/kits/manifest.tsv);
  * a newer one from the releases (a fix) replaces it when it is for this app version. In a bundled APK every method here reads the APK's tools.zip, as before.
  */
 public final class Kits {
     private Kits() {}
+
+    /** Entry prefix inside published build/mod kits (kept as games/ for 0.2.0/0.2.1 kit compatibility). */
+    public static final String KIT_GAMES = "dm/games/";   // kit format
+    /** Folder prefix inside tools.zip and the unpacked tools directory. */
+    public static final String TOOLS_GAMES = "games/";
 
     /** The kits' release: fixed links on github.com, no API call (the releases API allows 60 calls an hour per address without a token) */
     static final String BASE = "https://github.com/igawa6/peanuts-native/releases/download/" + tag(BuildConfig.VERSION_NAME) + "/";
@@ -105,7 +110,7 @@ public final class Kits {
      * now and its bytes so far, and at the end why it ended. The run writes it, the dialog reads it; changed() and network() are KitsAhead's
      */
     public static class Tally implements Progress {
-        public enum End { ALL, FAILED, OFFLINE, METERED, STOPPED, OFF }
+        public enum End { ALL, FAILED, OFFLINE, METERED, STOPPED, OFF, SPACE }
         public volatile int have, of, failed;
         public volatile long haveBytes, ofBytes, part;
         public volatile String now;      // the title ID whose kit downloads now, null between kits
@@ -188,7 +193,7 @@ public final class Kits {
      * version in place of the APK's: a fix release can add a game version (a new build row in game.tsv) or change what Home and the sheet show of a game,
      * with no app update. A row of a game the APK lacks adds that game after the APK's own (C4: a build kit adds a game), but only a data-only one (addProblem):
      * a game whose profile has code (patches.py) comes only with an APK. Read once a process (Profile caches it), so a newer index counts from the next start.
-     * A bundled APK, or no fetched index: the APK's table as it is. The index file is kept only when the releases' key signed it (refresh)
+     * A bundled APK, or no fetched index: the APK's table as it is, with the games installed .pnk kits add (PnkStore.overlayIndex). The index file is kept only when the releases' key signed it (refresh)
      */
     public static String index(String apkTable) { return index(apkTable, true); }
 
@@ -197,14 +202,17 @@ public final class Kits {
      * again without them when the merged table cannot be parsed, so an unsigned kit's row never costs the signed ones
      */
     public static String index(String apkTable, boolean unsignedToo) {
-        if (!remote() || app == null) return apkTable;
+        if (app == null) return apkTable;
         String t = apkTable;
-        File f = new File(dir(app), INDEX);
-        if (f.isFile()) {
-            try { t = overlay(apkTable, new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8), BuildConfig.VERSION_NAME, NOT_ADDED::put); }
-            catch (IOException e) { t = apkTable; }
+        if (remote()) {
+            File f = new File(dir(app), INDEX);
+            if (f.isFile()) {
+                try { t = overlay(apkTable, new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8), BuildConfig.VERSION_NAME, NOT_ADDED::put); }
+                catch (IOException e) { t = apkTable; }
+            }
+            if (unsignedToo) t = unsignedRows(app, t, apkTable, NOT_ADDED::put);
         }
-        return unsignedToo ? unsignedRows(app, t, apkTable, NOT_ADDED::put) : t;
+        return PnkStore.overlayIndex(PnkStore.dir(app), t, Kits::rowParses);   // the games installed .pnk kits add, in every APK
     }
 
     /** Games the index in hand names and does not add (addProblem), with why: Profile.missing says it to the player */
@@ -302,12 +310,18 @@ public final class Kits {
      * is left out, the others stay
      */
     static Map<String, List<KitNotes.Version>> parseHistory(String text) {
-        if (text == null) return null;
+        return parseHistory(text, null);
+    }
+
+    private static Map<String, List<KitNotes.Version>> parseHistory(String text, String titleId) {
+        if (text == null || text.startsWith("\n")) return null;
         String[] lines = text.split("\n");
         List<String> head = Arrays.asList(lines[0].split("\t"));
         if (!head.contains("# build kit history") || !head.contains("format 1")) return null;
         Map<String, List<KitNotes.Version>> out = new HashMap<>();
+        String field = titleId == null ? null : "\t" + titleId + "\t";
         for (String l : lines) {
+            if (field != null && !l.contains(field)) continue;
             String[] c = l.split("\t", -1);
             if (c.length < 6 || !c[1].matches("[0-9A-F]{16}") || !KitNotes.VERSION.matcher(c[3]).matches()) continue;
             List<KitNotes.Version> game = out.computeIfAbsent(c[1], x -> new java.util.ArrayList<>());
@@ -322,16 +336,32 @@ public final class Kits {
         return out;
     }
 
-    /** The game's versions, newest first: those the releases' history has (fetched), else the APK's; empty when neither has the game */
+    /** The game's versions, newest first: from the newer history for this game; empty when neither has the game */
     public static List<KitNotes.Version> history(Context c, String titleId) {
-        Map<String, List<KitNotes.Version>> all = parseHistory(historyText(c));
+        Map<String, List<KitNotes.Version>> all = parseHistory(historyText(c, titleId), titleId);
         List<KitNotes.Version> out = all == null ? null : all.get(titleId);
         return out == null ? new java.util.ArrayList<>() : out;
     }
 
+    /** The newest version of each game's kit whose tables this APK carries itself, from its own history; a remote APK carries none */
+    static synchronized Map<String, String> ownVersions(Context c) {
+        if (ownVersions == null) {
+            ownVersions = new HashMap<>();
+            Map<String, List<KitNotes.Version>> all = null;
+            if (!remote()) {
+                try (InputStream in = c.getAssets().open(BAKED_HISTORY)) { all = parseHistory(text(in)); }
+                catch (IOException e) { /* no history in the APK */ }
+            }
+            if (all != null) for (Map.Entry<String, List<KitNotes.Version>> e : all.entrySet()) if (!e.getValue().isEmpty()) ownVersions.put(e.getKey(), latest(e.getValue()));
+        }
+        return ownVersions;
+    }
+
+    private static Map<String, String> ownVersions;
+
     /** The game's known issues, from the same history; empty when it has none */
     public static List<KitNotes.Note> known(Context c, String titleId) {
-        String text = historyText(c);
+        String text = historyText(c, titleId);
         List<KitNotes.Note> out = new java.util.ArrayList<>();
         if (text != null) for (String l : text.split("\n")) {
             KitNotes.Note n = l.startsWith(KitNotes.KNOWN + "\t") ? KitNotes.known(l.split("\t", -1)) : null;
@@ -340,16 +370,25 @@ public final class Kits {
         return out;
     }
 
-    /** The history's text: the releases' (fetched) when it is one, else the APK's; null when neither is */
-    private static String historyText(Context c) {
+    /** A download can predate an app update. Use the newer history for this game, keeping downloaded corrections on a tie. */
+    private static String historyText(Context c, String titleId) {
+        String fetched = null, baked = null;
         File f = new File(dir(c), HISTORY);
         if (f.isFile()) {
-            try {
-                String t = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-                if (parseHistory(t) != null) return t;
-            } catch (IOException e) { /* the APK's */ }
+            try { fetched = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); }
+            catch (IOException e) { /* the APK's */ }
         }
-        try (InputStream in = c.getAssets().open(BAKED_HISTORY)) { String t = text(in); return parseHistory(t) != null ? t : null; } catch (IOException e) { return null; }
+        try (InputStream in = c.getAssets().open(BAKED_HISTORY)) { baked = text(in); }
+        catch (IOException e) { /* no history in the APK */ }
+        Map<String, List<KitNotes.Version>> remote = parseHistory(fetched, titleId);
+        Map<String, List<KitNotes.Version>> apk = parseHistory(baked, titleId);
+        if (remote == null) return apk == null ? null : baked;
+        if (apk == null) return fetched;
+        return KitNotes.compare(latest(apk.get(titleId)), latest(remote.get(titleId))) > 0 ? baked : fetched;
+    }
+
+    private static String latest(List<KitNotes.Version> versions) {
+        return versions == null || versions.isEmpty() ? "" : versions.get(0).version;
     }
 
     /** The version of the kit a pack was built with (its kit record), "" when it keeps none or the kit was a kit file that is not checked */
@@ -400,6 +439,25 @@ public final class Kits {
     }
 
     /**
+     * the other programs of a multi-program application (the application's title ID + n, n 1-15: peanuts-docs/development/android/NUP.md, Programs)
+     * that this app version has a build kit for. Their builds follow the game's own (PackService.nextProgram) in the packer's process, after the build that asked
+     * for downloads, so BuildService.stepKit gets their kits with the game's (SONIC X SHADOW GENERATIONS: Sonic Generations, program 1, has a kit of its own)
+     */
+    static List<String> programs(Context c, String titleId) { return remote() ? programs(manifest(c), titleId) : new java.util.ArrayList<>(); }
+
+    /** The title IDs of a manifest's kits of the application's other programs, n 1 to 15 in order (the pure part of programs(Context, String)) */
+    static List<String> programs(Map<String, Kit> m, String titleId) {
+        List<String> out = new java.util.ArrayList<>();
+        if (m == null || titleId == null || !titleId.matches("[0-9A-Fa-f]{16}")) return out;
+        long app = Long.parseUnsignedLong(titleId, 16) & ~0xFL;
+        for (int n = 1; n < 16; n++) {
+            String id = String.format(Locale.ROOT, "%016X", app | n);
+            if (!id.equalsIgnoreCase(titleId) && m.containsKey(id)) out.add(id);
+        }
+        return out;
+    }
+
+    /**
      * The game's kit in the cache: an unsigned kit the player accepted (while Allow unsigned build kits is on), else a kit file that is not checked, else the
      * one its last build took (pinned), else the one the manifest names; null when it is not there (or in a bundled APK)
      */
@@ -435,8 +493,12 @@ public final class Kits {
         } catch (IOException e) { return null; }
     }
 
-    /** The game's tables as a zip with dm/games/&lt;title ID&gt;/ paths: its cached kit, or the APK's tools.zip in a bundled APK */
+    /**
+     * The game's tables as a zip with games/&lt;title ID&gt;/ paths: its installed .pnk kit's (what the packer builds with then, in every APK), else its cached
+     * kit, or the APK's tools.zip in a bundled APK
+     */
     public static InputStream tables(Context c, String titleId) throws IOException {
+        if (PnkStore.installedMeta(c, titleId) != null) return PnkStore.tables(PnkStore.dir(c), new File(c.getCacheDir(), "pnk-tables"), titleId);
         if (!remote()) return c.getAssets().open("pack/tools.zip");
         File f = kit(c, titleId);
         if (f == null) throw new FileNotFoundException("no build kit for " + titleId + " on this phone");
@@ -455,8 +517,8 @@ public final class Kits {
             try { unsignedInfo(c, unsigned(c, titleId), "", BuildConfig.NX_PROFILES); }
             catch (IOException | RuntimeException e) {
                 log.line("build kit: the unsigned kit of this game is not used: " + e.getMessage());
-                throw new BuildListener.Failure("The unsigned build kit of " + name + " cannot be used any more: " + e.getMessage() + ". Remove unsigned kits or turn "
-                        + "Allow unsigned build kits off in Settings › App › Build kits, then build it again.", BuildListener.OTHER);
+                throw new BuildListener.Failure("The unsigned build kit of " + name + " cannot be used any more: " + e.getMessage() + ". Get its signed kit in "
+                        + "Settings › App › Build kits, then build it again.", BuildListener.OTHER);
             }
             log.line(UNSIGNED_LOG + unsignedWhat(c, titleId));
             return unsigned(c, titleId);
@@ -676,7 +738,7 @@ public final class Kits {
     }
 
     /**
-     * Whether key signed text: the releases' public key (X.509, base64: BuildConfig.NX_KITS_KEY, from peanuts/kits/signing-key.pub), ECDSA P-256 over
+     * Whether key signed text: the releases' public key (X.509, base64: BuildConfig.NX_KITS_KEY, from kits/signing-key.pub), ECDSA P-256 over
      * SHA-256, the signature in DER as openssl writes it (kits.py sign). No key, no signature: false
      */
     static boolean signed(byte[] text, byte[] sig, String key) {
@@ -724,7 +786,7 @@ public final class Kits {
         return conn;
     }
 
-    private static boolean offline(IOException e) {
+    static boolean offline(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause())
             if (t instanceof UnknownHostException || t instanceof ConnectException || t instanceof SocketTimeoutException) return true;
         return false;
@@ -858,7 +920,7 @@ public final class Kits {
         String id = head.getOrDefault("title_id", "");
         if (!"1".equals(head.get("format")) || !id.matches("[0-9A-F]{16}")) return "it is not a build kit of a format this app knows";
         if (!manifest(c).containsKey(id) && !baked(c).containsKey(id)) return "this app version has no game " + id;
-        String dirPrefix = "dm/games/" + id + "/", playPrefix = "profiles/" + id + ".";
+        String dirPrefix = KIT_GAMES + id + "/", playPrefix = "profiles/" + id + ".";
         for (String n : files.keySet()) {
             if (n.endsWith(".py") || n.endsWith(".pyc")) return "it holds code (" + n + ")";   // compiled code too, as an unsigned kit (unsignedInfo)
             if (!n.equals("kit.tsv") && !n.startsWith(dirPrefix) && !n.startsWith(playPrefix)) return "it holds a file of another game (" + n + ")";
@@ -1020,7 +1082,7 @@ public final class Kits {
         for (String l : new String(tsv, StandardCharsets.UTF_8).split("\n")) { int t = l.indexOf('\t'); if (t > 0 && !l.startsWith("file\t")) head.putIfAbsent(l.substring(0, t), l.substring(t + 1)); }
         String id = head.getOrDefault("title_id", "");
         if (!"1".equals(head.get("format")) || !id.matches("[0-9A-F]{16}")) throw new Refused("it is not a build kit of a format this app knows");
-        String dirPrefix = "dm/games/" + id + "/", playPrefix = "profiles/" + id + ".";
+        String dirPrefix = KIT_GAMES + id + "/", playPrefix = "profiles/" + id + ".";
         java.util.Set<String> play = new java.util.HashSet<>(Arrays.asList(playPrefix + "profile.bin", playPrefix + "seed", playPrefix + "programs"));
         for (String n : files.keySet()) {
             if (n.contains("..") || n.startsWith("/") || n.contains("\\")) throw new Refused("it holds a file outside its folder (" + n + ")");
@@ -1089,7 +1151,7 @@ public final class Kits {
     /** Whether the launcher's own reader (Profile.parse) takes the row as one game; true where it is not there to ask (the JVM tests of this class) */
     static boolean rowParses(String row) {
         try {
-            java.lang.reflect.Method m = Class.forName("dev.nxnative.android.Profile").getDeclaredMethod("parse", String.class);
+            java.lang.reflect.Method m = Class.forName("dev.peanuts.app.Profile").getDeclaredMethod("parse", String.class);
             m.setAccessible(true);
             return ((List<?>) m.invoke(null, row)).size() == 1;
         } catch (ClassNotFoundException e) { return true; }
@@ -1188,7 +1250,7 @@ public final class Kits {
     }
 
     /** The key under which apkFiles gives the SHA-256 (hex) of the APK's patches.tsv of a game, when its profile has one: no kit path, it has a space */
-    static String tablesKey(String id) { return "dm/games/" + id + "/patches.tsv sha256"; }
+    static String tablesKey(String id) { return KIT_GAMES + id + "/patches.tsv sha256"; }
 
     /** The SHA-256 of each game's patches.tsv a remote APK was built with (nxKits; a remote tools.zip carries no patches.tsv): "# patch tables", then title ID, SHA-256 */
     static final String BAKED_TABLES = "kits/patches-sha256.tsv";
@@ -1204,6 +1266,47 @@ public final class Kits {
         if ((tables == null ? "" : sha256(tables)).equals(want)) return null;
         return tables == null ? "it lacks the app's patches.tsv"
                 : "its patches.tsv is not the app's own (patch tables change the game's code: only a checked kit may change them)";
+    }
+
+    /**
+     * Why a .pnk kit of this trust tier cannot be installed, or null: its patch tables (PnkStore.patchesProblem, the rule of tablesProblem) and its game.tsv
+     * (PnkStore.gameTsvProblem: strict text of this game, and a kit that is not signed changes no row that writes into the code) against what the game's build
+     * has without it: the game's build kit on the phone (a remote APK), else the APK's tools. The packer checks the same again before it places the kit
+     */
+    public static String pnkCodeProblem(Context c, File pnk, String titleId, int tierLevel) throws IOException {
+        byte[] kitPatches, kitGame;
+        try { kitPatches = PnkStore.kitPatchesOf(pnk); kitGame = PnkStore.kitGameTsvOf(pnk); }
+        catch (java.util.zip.ZipException e) { return null; }   // not a zip: the library's own check says what it is
+        catch (IOException e) { return e.getMessage(); }
+        String id = titleId.toUpperCase(java.util.Locale.ROOT);
+        Map<String, byte[]> base = baseFiles(c, id);
+        String why = PnkStore.gameTsvProblem(tierLevel, kitGame, base.get("game.tsv"), id);
+        if (why != null || kitPatches == null) return why;
+        byte[] own = base.get("patches.tsv");
+        return PnkStore.patchesProblem(tierLevel, kitPatches, own != null ? sha256(own) : ownTables(c, id));
+    }
+
+    /** The SHA-256 of the app's own patches.tsv of a game, for the packer when the game's folder has none to compare a .pnk kit's with: "" when it has none */
+    public static String ownPatchesSha256(Context c, String titleId) throws IOException {
+        byte[] own = baseFiles(c, titleId.toUpperCase(java.util.Locale.ROOT)).get("patches.tsv");
+        return own != null ? sha256(own) : ownTables(c, titleId.toUpperCase(java.util.Locale.ROOT));
+    }
+
+    /** game.tsv and patches.tsv of a game as a build has them without a .pnk kit: its build kit on the phone (a remote APK), else the APK's tools; a file neither has is left out */
+    private static Map<String, byte[]> baseFiles(Context c, String id) throws IOException {
+        Map<String, byte[]> out = new HashMap<>();
+        File k = remote() ? kit(c, id) : null;
+        String[] names = {KIT_GAMES + id + "/", TOOLS_GAMES + id + "/"};
+        try (ZipInputStream z = k != null ? new ZipInputStream(new FileInputStream(k)) : new ZipInputStream(c.getAssets().open("pack/tools.zip"))) {
+            for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
+                for (String pre : names) {
+                    if (!e.getName().startsWith(pre)) continue;
+                    String rest = e.getName().substring(pre.length());
+                    if (rest.equals("game.tsv") || rest.equals("patches.tsv")) out.put(rest, readAll(z));
+                }
+            }
+        } catch (FileNotFoundException e) { /* no tools in this APK */ }
+        return out;
     }
 
     /** The SHA-256 (hex) of the APK's own patches.tsv of a game (BAKED_TABLES), "" when its profile has none, the APK does not list the game or has no such list */
@@ -1224,13 +1327,14 @@ public final class Kits {
     static Map<String, byte[]> apkFiles(Context c, String id) throws IOException {
         Map<String, byte[]> out = new HashMap<>();
         try (ZipInputStream z = new ZipInputStream(c.getAssets().open("pack/tools.zip"))) {
-            for (ZipEntry e; (e = z.getNextEntry()) != null; ) if (e.getName().equals("dm/games/" + id + "/game.tsv")) { out.put(e.getName(), readAll(z)); break; }
+            String toolName = TOOLS_GAMES + id + "/game.tsv", kitName = KIT_GAMES + id + "/game.tsv";
+            for (ZipEntry e; (e = z.getNextEntry()) != null; ) if (e.getName().equals(toolName) || e.getName().equals(kitName)) { out.put(kitName, readAll(z)); break; }
         }
         for (String x : new String[] {"profile.bin", "seed", "programs"}) {
             try (InputStream in = c.getAssets().open("profiles/" + id + "." + x)) { out.put("profiles/" + id + "." + x, readAll(in)); }
             catch (FileNotFoundException e) { /* the game has none */ }
         }
-        if (!out.containsKey("dm/games/" + id + "/game.tsv")) throw new IOException("no game.tsv of " + id + " in this APK");
+        if (!out.containsKey(KIT_GAMES + id + "/game.tsv")) throw new IOException("no game.tsv of " + id + " in this APK");
         String tables = ownTables(c, id);
         if (!tables.isEmpty()) out.put(tablesKey(id), tables.getBytes(StandardCharsets.UTF_8));
         return out;
@@ -1247,9 +1351,14 @@ public final class Kits {
     public static Map<String, byte[]> keyFiles(Context c, String titleId) {
         File f = remote() ? kit(c, titleId) : null;
         if (f == null) return null;
+        String kitPrefix = KIT_GAMES + titleId + "/", toolsPrefix = TOOLS_GAMES + titleId + "/";
         java.util.Set<String> want = new java.util.HashSet<>();
-        for (String n : KEY_FILES) want.add("dm/games/" + titleId + "/" + n);
-        return entries(f, want);
+        for (String n : KEY_FILES) want.add(kitPrefix + n);
+        Map<String, byte[]> raw = entries(f, want);
+        if (raw == null) return null;
+        Map<String, byte[]> out = new HashMap<>();
+        for (Map.Entry<String, byte[]> e : raw.entrySet()) out.put(toolsPrefix + e.getKey().substring(kitPrefix.length()), e.getValue());
+        return out;
     }
 
     /** These entries of a kit file by name (one it lacks is not in the map), each of at most MAX_HELD bytes; null when it cannot be read */
@@ -1266,7 +1375,7 @@ public final class Kits {
     }
 
     /**
-     * Places the game's kit for the packer (PackService, before the job's first tool): its dm/games/&lt;title ID&gt;/ over the unpacked tools' folder of the game,
+     * Places the game's kit for the packer (PackService, before the job's first tool): its games/&lt;title ID&gt;/ over the unpacked tools' folder of the game,
      * which in a remote APK holds only its game.tsv (and patches.py), so every tool finds the profile where it looks today, and no build ID is claimed twice.
      * Code comes only with the APK: a kit that holds any .py is refused, and the folder's own patches.py (the APK's tools.zip) stays.
      */
@@ -1274,8 +1383,8 @@ public final class Kits {
         if (!remote()) return;
         File kit = kit(c, titleId);
         if (kit == null) throw new IOException("The build kit for this game is not on this phone. Build the game again, so it is downloaded.");
-        String prefix = "dm/games/" + titleId + "/";
-        File dest = new File(repo, prefix), tmp = new File(repo, "dm/games/" + titleId + ".kit");
+        String prefix = KIT_GAMES + titleId + "/";
+        File dest = new File(repo, TOOLS_GAMES + titleId + "/"), tmp = new File(repo, TOOLS_GAMES + titleId + ".kit");
         deleteTree(tmp);
         String top = tmp.getCanonicalPath() + File.separator;
         try (ZipInputStream z = new ZipInputStream(new FileInputStream(kit))) {
@@ -1302,11 +1411,11 @@ public final class Kits {
      * (ProfilePairs), its profile.bin, seed and programs as the kit has them, and kit.tsv, which kit it was (title ID, version, SHA-256, the build and play digests)
      */
     public static final String PACK_KIT = "kit";
-    public static final String PAIRS = "pairs.bin", PROFILE = "profile.bin", SEED = "seed.bin", PROGRAMS = "programs.bin", RECORD = "kit.tsv";
+    public static final String PAIRS = "pairs.bin", MANIFEST = "manifest.bin", PROFILE = "profile.bin", SEED = "seed.bin", PROGRAMS = "programs.bin", RECORD = "kit.tsv";
 
     /** After a build, and after a fix of the play files: the game's kit's play files into the pack */
     public static void keep(Context c, String titleId, File pack) throws IOException {
-        if (!remote() || pack == null) return;
+        if (!remote() || pack == null || PnkStore.installedMeta(c, titleId) != null) return;   // built with its .pnk kit: GenericProfile.keepLists
         Kit pin = pinned(c, titleId), k = pin != null && cached(c, pin).isFile() ? pin : manifest(c).get(titleId);   // the kit the build took (kit()), not a newer one a check brought
         File kit = kit(c, titleId);
         boolean uns = isUnsigned(c, titleId);   // an unsigned kit: a game it added has no manifest row
@@ -1337,7 +1446,7 @@ public final class Kits {
 
     /** A kit's keys of a build's two steps, {codeKey, kit.tsv's shader inputs digest (null without the row)}; null when the kit cannot be read */
     static String[] stepKeys(File kit, String titleId) {
-        String gd = "dm/games/" + titleId + "/";
+        String gd = KIT_GAMES + titleId + "/";
         Map<String, byte[]> m = kit == null ? null : entries(kit, new java.util.HashSet<>(Arrays.asList("kit.tsv", gd + "game.tsv", gd + "patches.tsv")));
         if (m == null || !m.containsKey("kit.tsv") || !m.containsKey(gd + "game.tsv")) return null;
         return new String[] {codeKey(m, gd), rows(m.get("kit.tsv")).get(SHADER_INPUTS)};
@@ -1378,7 +1487,7 @@ public final class Kits {
 
     /** The shader inputs digest the pack's library was built from: its stamp, shaders/v-&lt;this app's chain&gt;/inputs.tsv (dmsh_chain.py write_stamp); null without one */
     static String libraryInputs(File pack) {
-        File f = pack == null ? null : new File(pack, "shaders/v-" + dev.nxnative.android.BuildConfig.NX_DMSH_VK_CHAIN + "/inputs.tsv");
+        File f = pack == null ? null : new File(pack, "shaders/v-" + dev.peanuts.app.BuildConfig.NX_DMSH_VK_CHAIN + "/inputs.tsv");
         try { return f != null && f.isFile() ? rows(Files.readAllBytes(f.toPath())).get("inputs") : null; }
         catch (IOException e) { return null; }
     }
@@ -1418,10 +1527,12 @@ public final class Kits {
      * changed (the newer kit's codeKey against the one the pack's record names); {@link #FIX_SHADERS} when only the shader inputs did (its digest against the
      * stamp of the pack's library); {@link #FIX_BUILD} when both did or either cannot be told (no stamp, a record or kit from before these keys): both steps, as
      * before; {@link #FIX_PENDING} when only the newer kit is not on the phone yet and downloads are allowed (KitsAhead.judged brings it; the cover does not ask
-     * meanwhile), FIX_BUILD for that while they are not, so a fix is never hidden. null when none or the pack keeps no record
+     * meanwhile), FIX_BUILD for that while they are not, so a fix is never hidden. null when none or the pack keeps no record. FIX_BUILD first, in every APK,
+     * when the pack was built with another .pnk kit than the game has now, or none (PnkStore.changedSince)
      */
     public static String fix(Context c, String titleId, File pack) {
-        if (!remote()) return null;
+        if (PnkStore.changedSince(c, titleId, pack)) return FIX_BUILD;   // a .pnk kit installed, updated or removed since the pack was built (PnkStore.recordBuilt), in every APK
+        if (!remote() || PnkStore.installedMeta(c, titleId) != null) return null;
         File f = kept(pack, RECORD);
         Kit k = f == null ? null : manifest(c).get(titleId);
         if (k == null) return null;
