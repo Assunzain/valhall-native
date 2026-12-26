@@ -101,7 +101,7 @@ public final class KitsPage extends Activity {
             return in;
         });
         setContentView(frame);
-        dev.peanuts.app.PadFocus.watch(getWindow());
+        dev.nxnative.android.PadFocus.watch(getWindow());
         check.setFocusedByDefault(true);
         ProgressBar wait = Strip.card(this);
         wait.setIndeterminate(true);
@@ -340,7 +340,7 @@ public final class KitsPage extends Activity {
         box.group(g);
         if (!companions) box.row(toggle("clock", "Kits for the next app too", "They wait here and are used after its update", PeanutsPrefs.kitsNext(this), on -> PeanutsPrefs.kitsNext(this, on)));
         box.row(toggle("globe", "Use mobile data", "Off, they load on Wi-Fi only", PeanutsPrefs.kitsMobile(this), on -> { PeanutsPrefs.kitsMobile(this, on); KitsAhead.schedule(this); }));
-        AlertDialog d = new Sheet(this).icon("download").setTitle(companions ? "Download companions" : "Download kits").setView(box).setPositiveButton("Done", (x, w) -> {
+        AlertDialog d = new Sheet(this).setTitle(companions ? "Download companions" : "Download kits").setView(box).setPositiveButton("Done", (x, w) -> {
             work();
             if (companions) { if (PeanutsPrefs.companionsAuto(this)) KitsAhead.start(this, false); }
             else if (PnkFeedClient.feedAllowed(this) && !PeanutsPrefs.kitsAhead(this).equals("build")) KitsUi.download(this, this::load);
@@ -386,7 +386,7 @@ public final class KitsPage extends Activity {
     void build(String titleId) {
         Activity o = owner.get();
         finish();
-        if (o != null && !o.isFinishing() && !o.isDestroyed()) o.getWindow().getDecorView().post(() -> dev.peanuts.app.GamePagePort.openBuild(o, titleId));
+        if (o != null && !o.isFinishing() && !o.isDestroyed()) o.getWindow().getDecorView().post(() -> dev.nxnative.android.GamePagePort.openBuild(o, titleId));
     }
 
     // ---- The list ----
