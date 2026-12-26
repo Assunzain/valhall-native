@@ -62,7 +62,7 @@ final class KitVersions {
         Sheet.Body box = new Sheet.Body(a);
         box.group(PUi.small(a, i.name));
         box.add(list, 4);
-        dialog = new Sheet(a).closes().setTitle(i.companion ? "Companion" : "Build kit").setView(box).create();
+        dialog = new Sheet(a).setTitle(i.companion ? "Companion" : "Build kit").setView(box).create();
         dialog.setOnDismissListener(d -> { KitWork.unlisten(onListen); if (again != null) again.run(); });
         ProgressBar wait = Strip.card(a);
         wait.setIndeterminate(true);
@@ -296,9 +296,7 @@ final class KitVersions {
         r.setBackground(ThemeParts.pressable(a, ThemeParts.Part.INNER, PUi.col(a, R.color.bn_tint), PUi.dp(a, 14), 0, 0));
         r.setFocusable(true);
         r.addView(PUi.text(a, n == 0 ? "Tests by game version" : n == 1 ? "All tests (1)" : "All tests (" + n + ")", 14, R.color.bn_text, 600), PUi.weight());
-        ImageView way = new ImageView(a);
-        way.setImageDrawable(PUi);
-        r.addView(way, new LinearLayout.LayoutParams(PUi.dp(a, 18), PUi.dp(a, 18)));
+        // Disclosure icon omitted: target UI has no matching drawable adapter.
         r.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> KitTests.open(a, item.name, KitShelf.number(e.version), e.stages, e.runs, e.mine, e.me)));
         r.setContentDescription("All tests of " + KitShelf.number(e.version));
         return r;
