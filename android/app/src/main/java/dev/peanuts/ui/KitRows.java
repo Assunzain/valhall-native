@@ -34,11 +34,13 @@ public final class KitRows {
         kit = withKit ? new KitRow(a, waiting(false), true, this::load) : null;
         companion = new KitRow(a, waiting(true), true, this::load);
         if (kit != null) list.addView(kit, PUi.fill());
-        findKit = new Button(a);
-        findKit.setText("Find / update Build Kit");
-        findKit.setAllCaps(false);
-        findKit.setOnClickListener(v -> findBuildKit());
-        list.addView(findKit, PUi.fill());
+        findKit = withKit ? new Button(a) : null;
+        if (findKit != null) {
+            findKit.setText("Find / update Build Kit");
+            findKit.setAllCaps(false);
+            findKit.setOnClickListener(v -> findBuildKit());
+            list.addView(findKit, PUi.fill());
+        }
         list.addView(companion, PUi.fill());
         show = new PUi.Setting(a, "", "Show the companion", null).value("On the second screen, a TV or beside the game")
                 .toggle(a, !CompanionSection.secondScreen(a, titleId).equals(CompanionSection.OFF), (b, on) -> {
