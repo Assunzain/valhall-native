@@ -21,8 +21,8 @@ import dev.peanuts.build.OldKit;
 import dev.peanuts.build.PnkFeedClient;
 import dev.peanuts.build.PnkImporter;
 import dev.peanuts.build.PnkStore;
-import dev.peanuts.CompanionFile;
-import dev.peanuts.CompanionImport;
+import dev.peanuts.companion.CompanionFile;
+import dev.peanuts.companion.CompanionImport;
 
 /**
  * Import a file: a .pnk kit, an older .zip kit or a companion's .dsmod.zip from this device. What the file is, is read from what it holds, never from its name,
