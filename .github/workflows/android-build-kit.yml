@@ -90,6 +90,8 @@ jobs:
         run: |
           ./gradlew --no-daemon --stacktrace \
             -PnxApp=peanuts \
+            -PnxAppId=peanutsdev \
+            -PnxLabel='Peanuts Native test' \
             -PnxPackEngine=fake \
             -PnxGenericHost=true \
             assembleDebug
