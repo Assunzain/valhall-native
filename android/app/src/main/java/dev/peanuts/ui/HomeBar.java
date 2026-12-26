@@ -1,5 +1,7 @@
 package dev.peanuts.ui;
 
+import dev.nxnative.android.R;
+
 import android.app.Activity;
 import android.content.Context;
 import android.view.Gravity;
