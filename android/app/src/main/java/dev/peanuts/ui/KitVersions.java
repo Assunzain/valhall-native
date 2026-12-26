@@ -30,7 +30,7 @@ final class KitVersions {
     private static final class Entry {
         String version, date = "", app, state = "", action;
         boolean usable = true, primary;
-        int ink = R.color.pn_leaf;
+        int ink = R.color.bn_leaf;
         List<KitNotes.Note> notes = new ArrayList<>();
         java.util.Map<String, KitStage> stages = java.util.Collections.emptyMap();   // the game versions it builds, and how far each was tried
         java.util.Map<String, List<KitRun>> runs = java.util.Collections.emptyMap();   // and on which GPUs
@@ -128,10 +128,10 @@ final class KitVersions {
             else if (!v.usable) {
                 boolean here = PnkFeedClient.isAhead(c, i.titleId, v);
                 e.state = here ? "On this device" : "Waits for the app";
-                e.ink = R.color.pn_accent;
+                e.ink = R.color.bn_accent;
                 if (!here) { e.action = "Get it now, use it after the app update"; e.run = () -> KitWork.ahead(a, i.titleId, v); }
             } else {
-                if (up) { e.state = "New"; e.ink = R.color.pn_accent; e.primary = true; }
+                if (up) { e.state = "New"; e.ink = R.color.bn_accent; e.primary = true; }
                 e.action = i.have == null ? "Get " + v.version : file ? "Switch to the signed " + v.version : up ? "Update to " + v.version : "Go back to " + v.version;
                 Runnable go = () -> KitWork.kit(a, i.titleId, v, null);
                 e.run = i.have == null ? () -> KitAsk.get(a, i, i.says == null ? null : v == i.entry.newest() ? i.says : v.says(null, KitPhone.of(a, i.titleId)), v.version, go) : go;
@@ -180,11 +180,11 @@ final class KitVersions {
             else if (i.root == null) e.state = i.mine ? "Build the game first" : "Add the game first";
             else if (r.sha256 == null && r.sha256Url == null && !here.contains(r.version)) e.state = "No checksum, not installable";
             else {
-                if (up) { e.state = "New"; e.ink = R.color.pn_accent; e.primary = true; }
+                if (up) { e.state = "New"; e.ink = R.color.bn_accent; e.primary = true; }
                 e.action = i.have == null ? "Install " + r.version : up ? "Update to " + r.version : "Go back to " + r.version;
                 e.run = !up && here.contains(r.version) ? () -> local(i, r.version) : () -> KitRow.companion(a, i, r, null);
             }
-            if (e.action == null && !use) e.ink = R.color.pn_text_2;
+            if (e.action == null && !use) e.ink = R.color.bn_text_2;
             out.add(e);
         }
         for (String v : here) if (unverified && v.equals(i.have) || !has(out, v)) {   // from a file, or a release the catalog no longer has
@@ -228,13 +228,13 @@ final class KitVersions {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(PUi.dp(a, 16), PUi.dp(a, 12), PUi.dp(a, 16), PUi.dp(a, 13));
-        c.setBackground(ThemeParts.pressable(a, ThemeParts.Part.INNER, PUi.col(a, R.color.pn_tint), PUi.dp(a, 16), 0, 0));
+        c.setBackground(ThemeParts.pressable(a, ThemeParts.Part.INNER, PUi.col(a, R.color.bn_tint), PUi.dp(a, 16), 0, 0));
         c.setFocusable(true);
         c.setClickable(e.run != null);
         c.setTag(e.version);
         LinearLayout head = PUi.row(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(PUi.text(a, KitShelf.number(e.version), 16, R.color.pn_text, 700));
+        head.addView(PUi.text(a, KitShelf.number(e.version), 16, R.color.bn_text, 700));
         String day = e.date.isEmpty() ? null : KitsUi.day(e.date);
         TextView when = PUi.small(a, day == null ? "" : day);
         when.setPadding(PUi.dp(a, 10), 0, PUi.dp(a, 8), 0);
@@ -248,7 +248,7 @@ final class KitVersions {
             ImageView m = new ImageView(a);
             m.setImageDrawable(Icons.get(a, e.usable ? "check" : "warning", Icons.Ink.NORMAL));
             r.addView(m, new LinearLayout.LayoutParams(PUi.dp(a, 16), PUi.dp(a, 16)));
-            TextView t = PUi.text(a, "App " + e.app + " or newer", 13, e.usable ? R.color.pn_text_2 : R.color.pn_accent, 400);
+            TextView t = PUi.text(a, "App " + e.app + " or newer", 13, e.usable ? R.color.bn_text_2 : R.color.bn_accent, 400);
             t.setPadding(PUi.dp(a, 7), 0, 0, 0);
             r.addView(t);
             PUi.add(c, r, 6);
@@ -267,17 +267,17 @@ final class KitVersions {
             else PUi.add(c, PUi.body(a, e.text), 7);
         }
         TextView words = PUi.small(a, "");
-        words.setTextColor(PUi.col(a, R.color.pn_text));
+        words.setTextColor(PUi.col(a, R.color.bn_text));
         ProgressBar bar = Strip.card(a);
         bar.setMax(1000);
         PUi.add(c, words, 10).setVisibility(View.GONE);
         PUi.add(c, bar, 6).setVisibility(View.GONE);
         TextView act = null;
         if (e.run != null) {
-            act = PUi.text(a, e.action, 14, e.primary ? R.color.pn_on_primary : R.color.pn_text, 700);
+            act = PUi.text(a, e.action, 14, e.primary ? R.color.bn_on_banana : R.color.bn_text, 700);
             act.setPadding(PUi.dp(a, 15), PUi.dp(a, 9), PUi.dp(a, 15), PUi.dp(a, 9));
-            act.setBackground(e.primary ? ThemeParts.surface(a, ThemeParts.Part.PRIMARY, PUi.col(a, R.color.pn_primary), PUi.dp(a, 12), 0, 0)
-                    : PUi.round(android.graphics.Color.TRANSPARENT, PUi.dp(a, 12), PUi.col(a, R.color.pn_text_2), PUi.dp(a, 1)));
+            act.setBackground(e.primary ? ThemeParts.surface(a, ThemeParts.Part.PRIMARY, PUi.col(a, R.color.bn_banana), PUi.dp(a, 12), 0, 0)
+                    : PUi.round(android.graphics.Color.TRANSPARENT, PUi.dp(a, 12), PUi.col(a, R.color.bn_text_2), PUi.dp(a, 1)));
             PUi.add(c, act, 10, PUi.wrap());
             c.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> { if (KitWork.of(item.key()) == null || !KitWork.of(item.key()).runs()) e.run.run(); }));
         }
@@ -293,11 +293,11 @@ final class KitVersions {
         LinearLayout r = PUi.row(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(PUi.dp(a, 16), PUi.dp(a, 10), PUi.dp(a, 12), PUi.dp(a, 10));
-        r.setBackground(ThemeParts.pressable(a, ThemeParts.Part.INNER, PUi.col(a, R.color.pn_tint), PUi.dp(a, 14), 0, 0));
+        r.setBackground(ThemeParts.pressable(a, ThemeParts.Part.INNER, PUi.col(a, R.color.bn_tint), PUi.dp(a, 14), 0, 0));
         r.setFocusable(true);
-        r.addView(PUi.text(a, n == 0 ? "Tests by game version" : n == 1 ? "All tests (1)" : "All tests (" + n + ")", 14, R.color.pn_text, 600), PUi.weight());
+        r.addView(PUi.text(a, n == 0 ? "Tests by game version" : n == 1 ? "All tests (1)" : "All tests (" + n + ")", 14, R.color.bn_text, 600), PUi.weight());
         ImageView way = new ImageView(a);
-        way.setImageDrawable(PUi.icon(a, R.drawable.ic_chevron, R.color.pn_text_2));
+        way.setImageDrawable(PUi.icon(a, R.drawable.ic_chevron, R.color.bn_text_2));
         r.addView(way, new LinearLayout.LayoutParams(PUi.dp(a, 18), PUi.dp(a, 18)));
         r.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> KitTests.open(a, item.name, KitShelf.number(e.version), e.stages, e.runs, e.mine, e.me)));
         r.setContentDescription("All tests of " + KitShelf.number(e.version));
