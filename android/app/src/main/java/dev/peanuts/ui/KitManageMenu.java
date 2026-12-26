@@ -68,6 +68,13 @@ final class KitManageMenu {
                     message(a, "Build Kit checked", state);
                     return;
                 }
+                if (!KitsUi.pnkCanDownload(entry)) {
+                    String detail = entry.hasUpdate
+                            ? "A newer version is listed, but this app cannot download it yet. Check the app compatibility and Build Kit details."
+                            : "Build Kit " + entry.newest().version + " is already the latest compatible version for this game.";
+                    message(a, "No update to install", detail);
+                    return;
+                }
                 KitsUi.downloadPnkUpdate(a, entry, () -> {
                     if (!a.isFinishing() && !a.isDestroyed()) Library.rescan(a);
                 });
