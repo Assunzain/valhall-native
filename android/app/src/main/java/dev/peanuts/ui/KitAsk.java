@@ -26,7 +26,7 @@ final class KitAsk {
         this.a = a;
         box = new Sheet.Body(a);
         if (sub != null) box.group(PUi.small(a, sub));
-        sheet = new Sheet(a).icon(icon).setTitle(title).setView(box);
+        sheet = new Sheet(a).setTitle(title).setView(box);
     }
 
     KitAsk say(CharSequence s) { box.add(PUi.body(a, s), 8); return this; }
@@ -146,7 +146,7 @@ final class KitAsk {
 
     /** The game's own page, at its Build area */
     static void build(Activity a, String titleId) {
-        if (a instanceof KitsPage) ((KitsPage) a).build(titleId); else dev.peanuts.app.GamePagePort.openBuild(a, titleId);
+        if (a instanceof KitsPage) ((KitsPage) a).build(titleId); else dev.nxnative.android.GamePagePort.openBuild(a, titleId);
     }
 
     // ---- Remove ----
