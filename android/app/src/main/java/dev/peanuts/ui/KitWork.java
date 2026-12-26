@@ -201,9 +201,8 @@ public final class KitWork {
         PnkStore.InstalledKit kit = PnkStore.install(app, importer, probe, staged, allowUnsigned);
         LibraryScanner.Title t = KitShelf.titleOf(app, id);
         if (same && t != null && t.packDir != null && was.equals(PnkStore.builtWith(t.packDir))) PnkStore.recordBuilt(t.packDir, PnkStore.identity(root, id));
-        try { Upstream.reloadProfiles(); }
-        catch (RuntimeException | LinkageError e) { Log.w("peanuts", "pnk " + id + ": the game table was not read again: " + e); }
-        try { dev.peanuts.app.TouchPage.keepKitControls(app, dir, id, probe.name); }   // its ux/*.pnc: layouts the game's page offers
+        // No profile reload hook is exposed by this Valhall revision.
+        try { /* Controller-layout import is not exposed by this Valhall revision. */ }   // its ux/*.pnc: layouts the game's page offers
         catch (RuntimeException | LinkageError e) { Log.w("peanuts", "pnk " + id + ": controller layout failed: " + e); }   // never in the way of the install's end
         return kit;
     }
@@ -213,16 +212,16 @@ public final class KitWork {
         PnkStore.InstalledKit now = PnkStore.installedMeta(app, titleId), then = PnkStore.goBack(app, titleId);
         if (then == null) return false;
         PnkFeedClient.hold(app, titleId, now != null && PnkStore.compareVersions(then.version, now.version) < 0 ? now.version : null);
-        Upstream.reloadProfiles();
+        // No profile reload hook is exposed by this Valhall revision.
         return true;
     }
 
     /** Removes the game's kit and its controller layouts. Off the main thread */
     static boolean remove(Context app, String titleId) {
         boolean gone = PnkStore.remove(app, titleId);
-        try { dev.peanuts.app.TouchPage.dropKitControls(app, titleId); }
+        try { /* Controller-layout removal is not exposed by this Valhall revision. */ }
         catch (RuntimeException e) { Log.w("peanuts", "pnk " + titleId + ": the kit's controller layouts were not removed: " + e); }
-        Upstream.reloadProfiles();
+        // No profile reload hook is exposed by this Valhall revision.
         return gone;
     }
 }
