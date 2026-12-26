@@ -221,10 +221,20 @@ public final class PnkStore {
         Files.createDirectories(pnkRoot.toPath());
         File dest = kitDir(pnkRoot, id);
         File fresh = confinedChild(pnkRoot, id + ".new"), old = confinedChild(pnkRoot, id + ".old");
+        File prev = confinedChild(pnkRoot, id + PREVIOUS);
         deleteQuietly(fresh);
-        if (old.isDirectory() && !dest.exists()) moveReplacing(old, dest);   // a run that stopped between its two renames: the old folder is the kit
-        deleteQuietly(old);
+        if (old.isDirectory()) {
+            if (!dest.exists()) {
+                moveReplacing(old, dest);   // a run stopped after moving the installed kit aside
+            } else {
+                // A completed install may have left its previous kit in .old if promoting it to .prev failed.
+                // Preserve it before starting another transaction; never silently delete the only rollback copy.
+                deleteQuietly(prev);
+                moveReplacing(old, prev);
+            }
+        }
         boolean done = false;
+        boolean preserveOld = false;
         try {
             PnkImporter.InstallResult result = importer.installKit(probe, pnk, fresh, allowTier2);
             if (!id.equalsIgnoreCase(result.titleId)) throw new IOException("the kit installed is of another game (" + result.titleId + ")");
@@ -235,16 +245,19 @@ public final class PnkStore {
             done = true;
             InstalledKit before = readMeta(old, id);
             if (before != null && !java.util.Objects.equals(before.contentSha256, kit.contentSha256)) {
-                File prev = confinedChild(pnkRoot, id + PREVIOUS);
                 deleteQuietly(prev);
-                try { moveReplacing(old, prev); }
-                catch (IOException ignored) { }   // the new kit is in place: it only has nothing to go back to
+                try {
+                    moveReplacing(old, prev);
+                } catch (IOException ignored) {
+                    // Keep .old as the rollback copy. The next install will promote it before proceeding.
+                    preserveOld = old.isDirectory();
+                }
             }
             return kit;
         } finally {
             if (!done && old.isDirectory() && !dest.exists()) moveReplacing(old, dest);
             deleteQuietly(fresh);
-            deleteQuietly(old);
+            if (!preserveOld) deleteQuietly(old);
         }
     }
 
@@ -453,20 +466,27 @@ public final class PnkStore {
     public static InstalledKit previous(File pnkRoot, String titleId) {
         if (pnkRoot == null || installedMeta(pnkRoot, titleId) == null) return null;
         String id = requireTitleId(titleId);
-        try { return readMeta(confinedChild(pnkRoot, id + PREVIOUS), id); }
-        catch (IOException e) { return null; }
+        try {
+            File prev = confinedChild(pnkRoot, id + PREVIOUS);
+            File old = confinedChild(pnkRoot, id + ".old");
+            return readMeta(prev.isDirectory() ? prev : old, id);
+        } catch (IOException e) { return null; }
     }
 
     /** Changes the game's kit back to the one before it, which then is the kit to go back to; the kit in use now, or null when there is none before it */
     public static InstalledKit goBack(File pnkRoot, String titleId) throws IOException {
         if (previous(pnkRoot, titleId) == null) return null;
         String id = requireTitleId(titleId);
-        File dest = kitDir(pnkRoot, id), prev = confinedChild(pnkRoot, id + PREVIOUS), old = confinedChild(pnkRoot, id + ".old");
-        deleteQuietly(old);
-        moveReplacing(dest, old);
-        try { moveReplacing(prev, dest); }
-        catch (IOException e) { moveReplacing(old, dest); throw e; }
-        moveReplacing(old, prev);
+        File dest = kitDir(pnkRoot, id);
+        File prev = confinedChild(pnkRoot, id + PREVIOUS);
+        File old = confinedChild(pnkRoot, id + ".old");
+        File swap = confinedChild(pnkRoot, id + ".swap");
+        File prior = prev.isDirectory() ? prev : old;
+        deleteQuietly(swap);
+        moveReplacing(dest, swap);
+        try { moveReplacing(prior, dest); }
+        catch (IOException e) { moveReplacing(swap, dest); throw e; }
+        moveReplacing(swap, prior);
         return installedMeta(pnkRoot, id);
     }
 
