@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import dev.peanuts.app.R;
+import dev.nxnative.android.R;
 import dev.peanuts.build.KitRun;
 import dev.peanuts.build.KitStage;
 
