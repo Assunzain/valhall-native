@@ -304,20 +304,29 @@ public final class KitsPage extends Activity {
     }
 
     private void updateAll() {
-        if (companions) {
-            if (offline) { check(); return; }
-            int companionsReady = 0;
-            for (KitShelf.Item i : items) if (i.state == KitShelf.State.UPDATE) { companionsReady++; KitRow.start(this, i, null); }
-            if (companionsReady == 0) Haptics.play(all, Haptics.Word.REJECT);
-            work();
+        if (checking || loading) { updateAfterCheck = true; return; }
+        if (!companions) {
+            // Refresh the signed feed before deciding there is nothing to update.
+            updateAfterCheck = true;
+            check();
             return;
         }
-        // The list is based on a cached signed feed. Refresh it before deciding that there
-        // is nothing to update; otherwise tapping Update all on a fresh/stale install is a
-        // silent no-op until the player separately taps Check now.
-        if (checking || loading) { updateAfterCheck = true; return; }
-        updateAfterCheck = true;
-        check();
+        startReadyUpdates();
+    }
+
+    private void startReadyUpdates() {
+        int n = 0;
+        for (KitShelf.Item i : items) if (i.state == KitShelf.State.UPDATE) { n++; KitRow.start(this, i, null); }
+        if (n == 0) {
+            Haptics.play(all, Haptics.Word.REJECT);
+            if (!companions) {
+                new AlertDialog.Builder(this).setTitle("No Build Kit updates")
+                        .setMessage(offline ? "The signed feed could not be refreshed. Check your internet connection and try again."
+                                : "The latest signed feed was checked. No compatible Build Kit updates are available for the games on this device.")
+                        .setPositiveButton("OK", null).show();
+            }
+        }
+        work();
     }
 
     /** Download: which kits are kept here ahead, for the next app too, over which network. The choices count at once; Done starts what is missing */
@@ -425,7 +434,7 @@ public final class KitsPage extends Activity {
                 work();
                 if (updateAfterCheck) {
                     updateAfterCheck = false;
-                    updateAll();
+                    startReadyUpdates();
                 }
             });
         }, "kits-list").start();
