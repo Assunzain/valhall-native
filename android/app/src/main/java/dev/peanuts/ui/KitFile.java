@@ -21,6 +21,7 @@ import dev.peanuts.build.OldKit;
 import dev.peanuts.build.PnkFeedClient;
 import dev.peanuts.build.PnkImporter;
 import dev.peanuts.build.PnkStore;
+import dev.peanuts.build.PnkTrust;
 import dev.peanuts.CompanionFile;
 import dev.peanuts.CompanionImport;
 
