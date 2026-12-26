@@ -48,12 +48,12 @@ final class KitRow extends LinearLayout {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(VERTICAL);
         col.setPadding(PUi.dp(a, 14), 0, PUi.dp(a, 8), 0);
-        TextView name = one(PUi.text(a, part ? i.companion ? "Companion" : "Build kit" : i.name, 16, R.color.pn_text, 600));
+        TextView name = one(PUi.text(a, part ? i.companion ? "Companion" : "Build kit" : i.name, 16, R.color.bn_text, 600));
         col.addView(name);
         line = PUi.small(a, "");
         line.setMaxLines(2);
         col.addView(line);
-        facts = one(PUi.text(a, "", 12, R.color.pn_text_2, 400));
+        facts = one(PUi.text(a, "", 12, R.color.bn_text_2, 400));
         col.addView(facts);
         bar = Strip.card(a);
         bar.setMax(1000);
@@ -90,8 +90,8 @@ final class KitRow extends LinearLayout {
     private static TextView one(TextView t) { t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); return t; }
 
     private static View icon(Activity a, boolean companion) {
-        TextView t = PUi.text(a, "", 18, R.color.pn_text, 400);
-        t.setBackground(ThemeParts.surface(a, ThemeParts.Part.TILE, PUi.col(a, R.color.pn_tint), PUi.dp(a, 12), 0, 0));
+        TextView t = PUi.text(a, "", 18, R.color.bn_text, 400);
+        t.setBackground(ThemeParts.surface(a, ThemeParts.Part.TILE, PUi.col(a, R.color.bn_tint), PUi.dp(a, 12), 0, 0));
         t.setLayoutParams(new LayoutParams(PUi.dp(a, 40), PUi.dp(a, 40)));
         Icons.tile(t, companion ? "companion" : "kit");
         return t;
@@ -103,7 +103,7 @@ final class KitRow extends LinearLayout {
         ImageView v = new ImageView(a);
         v.setImageBitmap(b);
         v.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        v.setBackground(PUi.round(PUi.col(a, R.color.pn_tint), PUi.dp(a, 12), 0, 0));
+        v.setBackground(PUi.round(PUi.col(a, R.color.bn_tint), PUi.dp(a, 12), 0, 0));
         v.setClipToOutline(true);
         v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         return v;
@@ -129,7 +129,7 @@ final class KitRow extends LinearLayout {
         if (!s.runs()) {
             show(item);
             line.setText("Not downloaded. " + s.failed);
-            line.setTextColor(PUi.col(a, R.color.pn_danger));
+            line.setTextColor(PUi.col(a, R.color.bn_danger));
             go.setText("Try again");
             go.setVisibility(removing || offline ? GONE : VISIBLE);
             sides();
@@ -138,7 +138,7 @@ final class KitRow extends LinearLayout {
         String size = dev.peanuts.build.BuildLogBundle.size(Math.max(s.total, item.size));
         line.setText(s.waiting ? "Next in line" : s.checking ? item.companion ? "Checking and putting it in place" : "Checking the signature"
                 : "Downloading " + s.version + (s.total > 0 ? ", " + dev.peanuts.build.BuildLogBundle.size(s.done) + " of " + size : ""));
-        line.setTextColor(PUi.col(a, s.waiting ? R.color.pn_text_2 : R.color.pn_text));
+        line.setTextColor(PUi.col(a, s.waiting ? R.color.bn_text_2 : R.color.bn_text));
         bar.setVisibility(s.waiting ? GONE : VISIBLE);
         bar.setProgress(s.permille());
         spin.setVisibility(s.checking ? VISIBLE : GONE);
@@ -152,7 +152,7 @@ final class KitRow extends LinearLayout {
     void show(KitShelf.Item i) {
         item = i;
         line.setText(offline && needsNet(i) ? KitShelf.line(i) + ". Needs internet" : KitShelf.line(i));
-        line.setTextColor(PUi.col(a, offline && needsNet(i) ? R.color.pn_text_2 : KitShelf.ink(i)));
+        line.setTextColor(PUi.col(a, offline && needsNet(i) ? R.color.bn_text_2 : KitShelf.ink(i)));
         bar.setVisibility(GONE);
         spin.setVisibility(GONE);
         String needs = !i.waits() || i.app == null || i.app.isEmpty() ? null : "App " + i.app + " or newer", has = i.have != null ? KitShelf.number(i.have) : i.next;
@@ -161,7 +161,7 @@ final class KitRow extends LinearLayout {
         stage.setTextColor(PUi.col(a, ink(i.says)));
         stage.setVisibility(wide && tried != null ? VISIBLE : GONE);
         app.setText(needs == null ? "" : needs);
-        app.setTextColor(PUi.col(a, R.color.pn_accent));
+        app.setTextColor(PUi.col(a, R.color.bn_accent));
         app.setVisibility(wide && needs != null ? VISIBLE : GONE);
         version.setText(has == null ? "" : has);
         version.setVisibility(wide && has != null ? VISIBLE : GONE);
@@ -174,11 +174,11 @@ final class KitRow extends LinearLayout {
     }
 
     /** Green only for a phone like this one, yellow and red where the kit would ask */
-    static int ink(dev.peanuts.build.KitRun.Says s) { return s == null || !s.here() && !s.asks() && s.scope != dev.peanuts.build.KitRun.Says.Scope.NOWHERE ? R.color.pn_text_2 : ink(s.stage); }
+    static int ink(dev.peanuts.build.KitRun.Says s) { return s == null || !s.here() && !s.asks() && s.scope != dev.peanuts.build.KitRun.Says.Scope.NOWHERE ? R.color.bn_text_2 : ink(s.stage); }
 
     /** Green for a kit that was tested, yellow for one that was hardly tried */
     static int ink(dev.peanuts.build.KitStage s) {
-        return s == dev.peanuts.build.KitStage.BROKEN ? R.color.pn_danger : s == dev.peanuts.build.KitStage.VERIFIED ? R.color.pn_leaf : s != null && s.asks() ? R.color.pn_accent : R.color.pn_text_2;
+        return s == dev.peanuts.build.KitStage.BROKEN ? R.color.bn_danger : s == dev.peanuts.build.KitStage.VERIFIED ? R.color.bn_leaf : s != null && s.asks() ? R.color.bn_accent : R.color.bn_text_2;
     }
 
     private static boolean needsNet(KitShelf.Item i) { return !i.here && (i.state == KitShelf.State.UPDATE || i.state == KitShelf.State.SIGNED || i.state == KitShelf.State.GET); }
