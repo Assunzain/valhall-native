@@ -41,7 +41,7 @@ final class KitTests {
     private static void game(Activity a, Sheet.Body box, String game, KitStage stage, List<KitRun> runs, boolean mine, KitRun.Phone me) {
         LinearLayout head = PUi.row(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(PUi.text(a, "Game version " + game + (mine ? ", yours" : ""), 15, R.color.pn_text, 700), PUi.weight());
+        head.addView(PUi.text(a, "Game version " + game + (mine ? ", yours" : ""), 15, R.color.bn_text, 700), PUi.weight());
         if (stage != null) head.addView(PUi.text(a, stage.word, 13, KitRow.ink(stage), 700));
         box.group(head);
         if (runs == null || runs.isEmpty()) { box.note(stage == null || stage == KitStage.UNTESTED ? KitStage.UNTESTED.words : "Nobody wrote down on which GPU."); return; }
@@ -59,18 +59,18 @@ final class KitTests {
         LinearLayout r = PUi.row(a), all = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(PUi.dp(a, 14), PUi.dp(a, 11), PUi.dp(a, 12), PUi.dp(a, 11));
-        r.setBackground(ThemeParts.pressable(a, ThemeParts.Part.INNER, PUi.col(a, R.color.pn_tint), PUi.dp(a, 14), 0, 0));
+        r.setBackground(ThemeParts.pressable(a, ThemeParts.Part.INNER, PUi.col(a, R.color.bn_tint), PUi.dp(a, 14), 0, 0));
         r.setFocusable(true);
         LinearLayout words = PUi.row(a);
         words.setGravity(Gravity.CENTER_VERTICAL);
-        words.addView(PUi.text(a, best.family(), 14, R.color.pn_text, 700));
+        words.addView(PUi.text(a, best.family(), 14, R.color.bn_text, 700));
         android.widget.TextView n = PUi.small(a, runs.size() == 1 ? "1 test" : runs.size() + " tests");
         n.setPadding(PUi.dp(a, 9), 0, 0, 0);
         words.addView(n);
         r.addView(words, PUi.weight());
         r.addView(PUi.text(a, best.stage.word, 13, KitRow.ink(best.stage), 700));
         ImageView way = new ImageView(a);
-        way.setImageDrawable(PUi.icon(a, R.drawable.ic_chevron, R.color.pn_text_2));
+        way.setImageDrawable(PUi.icon(a, R.drawable.ic_chevron, R.color.bn_text_2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(PUi.dp(a, 18), PUi.dp(a, 18));
         lp.setMarginStart(PUi.dp(a, 8));
         r.addView(way, lp);
@@ -79,7 +79,7 @@ final class KitTests {
         all.setPadding(PUi.dp(a, 14), PUi.dp(a, 4), PUi.dp(a, 14), PUi.dp(a, 6));
         for (KitRun t : runs) {
             LinearLayout l = PUi.row(a);
-            l.addView(PUi.text(a, t.where() + (me != null && t.gpu.equals(me.gpu) && t.driver.equals(me.driver) ? ", yours" : ""), 13, R.color.pn_text, 500), PUi.weight());
+            l.addView(PUi.text(a, t.where() + (me != null && t.gpu.equals(me.gpu) && t.driver.equals(me.driver) ? ", yours" : ""), 13, R.color.bn_text, 500), PUi.weight());
             l.addView(PUi.text(a, t.stage.word, 13, KitRow.ink(t.stage), 600));
             PUi.add(all, l, 8);
             String day = t.testedOn.isEmpty() ? null : KitsUi.day(t.testedOn), when = (day == null ? "" : day) + (day == null || t.app.isEmpty() ? "" : ", ") + (t.app.isEmpty() ? "" : "app " + t.app);
