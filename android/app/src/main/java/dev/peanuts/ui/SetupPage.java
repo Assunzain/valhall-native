@@ -94,7 +94,7 @@ final class SetupPage {
         st.firmware = PeanutsPrefs.hasFonts(a);
         st.gameFolders = PeanutsPrefs.gameDirs(a).size();
         st.addonFolders = PeanutsPrefs.addonDirs(a).size();
-        st.keysLater = PeanutsPrefs.setupMark(a, "keys_later");\n        st.firmwareLater = PeanutsPrefs.setupMark(a, "firmware_later");
+        st.keysLater = PeanutsPrefs.setupMark(a, "keys_later");
         st.furthest = SetupSteps.further(SetupSteps.of(PeanutsPrefs.setupStep(a)), SetupSteps.of(PeanutsPrefs.setupFurthest(a)));   // an older app's setup kept only its step
         return st;
     }
@@ -620,11 +620,6 @@ final class SetupPage {
         }));
     }
 
-        Flow chips = new Flow(a);
-        if (!st.keys) chips.addView(chip(a, "key", "Keys later: needed before your first build", null, Chip.WARN, null));
-        if (!st.firmware) chips.addView(chip(a, "driver", "Firmware later: needed before your first build", null, Chip.WARN, null));
-        if (chips.getChildCount() > 0) body.addView(chips, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-    }
 
     private static final long COVER_MIN_MS = 1800, COVER_MAX_MS = 10000, COVER_POLL_MS = 200;
 
