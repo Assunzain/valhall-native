@@ -6,7 +6,7 @@ package dev.peanuts.build;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import dev.peanuts.app.Prefs;
+import dev.nxnative.android.Prefs;
 
 import java.io.File;
 import java.io.IOException;
