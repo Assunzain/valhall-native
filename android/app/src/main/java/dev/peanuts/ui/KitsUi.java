@@ -538,26 +538,100 @@ final class KitsUi {
      */
     static View sheetRow(Activity a, String titleId, String name, java.io.File pack) {
         if (!Kits.remote()) return null;
+
         String now = Kits.version(a, titleId);
         String mark = Kits.mark(a, titleId, pack);
-        if (mark != null) {   // an unsigned kit: no release names it, so no version and no What's new
-            PUi.Setting r = new PUi.Setting(a, "", "Build kit", null).value(mark.equals(Kits.MARK)
-                    ? "Unsigned kit, not checked by the project" : "Built with an unsigned kit. Rebuild with its signed kit");
-            Icons.tile((TextView) r.view.getChildAt(0), "kit");
-            return r.view;
-        }
-        if (now.isEmpty()) return null;
         String built = Kits.keptVersion(pack);
         java.util.List<KitNotes.Version> h = Kits.history(a, titleId);
         String date = h.isEmpty() || !h.get(0).version.equals(now) ? null : day(h.get(0).date);
-        String value = !built.isEmpty() && KitNotes.compare(built, now) < 0 ? "Built with " + built + ". Version " + now + " is ready, rebuild to use it."
-                : Kits.isUnchecked(a, titleId) ? "Not checked, your own file" : now + (date == null ? "" : ", " + date) + (h.isEmpty() ? "" : ". What's new");
-        PUi.Setting r = new PUi.Setting(a, "", "Build kit", null).value(value);
-        r.chevron(a);
-        r.view.setOnClickListener(Haptics.on(Haptics.Word.TICK,
-                v -> KitManageMenu.open(a, titleId, name, pack, () -> history(a, titleId, name, built))));
-        Icons.tile((TextView) r.view.getChildAt(0), "kit");
-        return r.view;
+
+        LinearLayout rows = new LinearLayout(a);
+        rows.setOrientation(LinearLayout.VERTICAL);
+
+        // First row mirrors Peanuts Native: a distinct remote-release/update action.
+        String updateLine = mark != null
+                ? "Check signed releases for this game"
+                : now.isEmpty() ? "Find and download this game's Build Kit"
+                : "Check for a newer Build Kit release";
+        PUi.Setting update = new PUi.Setting(a, "", "Build kit update", null).value(updateLine);
+        update.chevron(a);
+        update.view.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> checkAndUpdateKit(a, titleId, name, pack)));
+        Icons.tile((TextView) update.view.getChildAt(0), "kit");
+        rows.addView(update.view, PUi.fill());
+
+        // Second row is the installed/in-use kit, with its own history action.
+        String installedLine;
+        if (mark != null) installedLine = mark.equals(Kits.MARK)
+                ? "Unsigned kit, not checked by the project"
+                : "Built with an unsigned kit. Rebuild with its signed kit";
+        else if (now.isEmpty()) installedLine = "No signed Build Kit recorded for this game";
+        else if (!built.isEmpty() && KitNotes.compare(built, now) < 0)
+            installedLine = "Built with " + built + ". Version " + now + " is ready; rebuild to use it.";
+        else installedLine = Kits.isUnchecked(a, titleId) ? "Not checked, your own file"
+                : now + (date == null ? "" : ", " + date) + (h.isEmpty() ? "" : ". What's new");
+
+        PUi.Setting installed = new PUi.Setting(a, "", "Build kit", null).value(installedLine);
+        installed.chevron(a);
+        installed.view.setOnClickListener(Haptics.on(Haptics.Word.TICK,
+                v -> history(a, titleId, name, built)));
+        Icons.tile((TextView) installed.view.getChildAt(0), "kit");
+        rows.addView(installed.view, PUi.fill());
+        return rows;
+    }
+
+    /** Explicit remote update action, separate from the installed Build Kit status row. */
+    private static void checkAndUpdateKit(Activity a, String titleId, String name, java.io.File pack) {
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        android.app.ProgressDialog progress = new android.app.ProgressDialog(a);
+        progress.setMessage("Checking signed Build Kit releases…");
+        progress.setIndeterminate(true);
+        progress.setCancelable(false);
+        progress.show();
+        Context app = a.getApplicationContext();
+        new Thread(() -> {
+            PnkFeedClient.FeedSnapshot snap = null;
+            PnkFeedClient.FeedEntry entry = null;
+            try {
+                snap = PnkFeedClient.syncFeedManual(app, null);
+                if (snap.signatureVerified && snap.error == null) entry = PnkFeedClient.entryFor(app, titleId);
+            } catch (RuntimeException ex) {
+                android.util.Log.w("peanuts", "Build Kit update check failed", ex);
+            }
+            PnkFeedClient.FeedSnapshot result = snap;
+            PnkFeedClient.FeedEntry found = entry;
+            UI.post(() -> {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                progress.dismiss();
+                if (result == null || !result.signatureVerified || result.error != null) {
+                    String error = result == null || result.error == null
+                            ? "The signed Build Kit catalog could not be checked. Check your internet connection and try again."
+                            : result.error;
+                    new Sheet(a).setTitle("Build Kit check failed").setMessage(error)
+                            .setPositiveButton("OK", null).show();
+                    return;
+                }
+                cacheSnapshot(result);
+                Library.kitsChanged();
+                if (found == null || found.newest() == null) {
+                    new Sheet(a).setTitle("No Build Kit found")
+                            .setMessage("There is no signed Build Kit release for " + name + ".")
+                            .setPositiveButton("OK", null).show();
+                    return;
+                }
+                if (!pnkCanDownload(found)) {
+                    String detail = !found.compatible
+                            ? pnkImpactDetail(found)
+                            : found.hasUpdate ? pnkImpactDetail(found)
+                            : "Build Kit " + found.newest().version + " is already the latest compatible release.";
+                    new Sheet(a).setTitle("No update to install").setMessage(detail)
+                            .setPositiveButton("OK", null).show();
+                    return;
+                }
+                downloadPnkUpdate(a, found, () -> {
+                    if (!a.isFinishing() && !a.isDestroyed()) Library.rescan(a);
+                });
+            });
+        }, "pnk-game-update").start();
     }
 
     /** What's new in the build kit: the game's versions, newest first, the one its pack was built with marked in use. Three show, the older ones on a tap */
