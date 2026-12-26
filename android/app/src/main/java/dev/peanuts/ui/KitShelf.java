@@ -173,7 +173,7 @@ final class KitShelf {
     static State companion(String have, boolean unverified, String newest, boolean built, boolean mine, java.util.function.BooleanSupplier runs) {
         if (have != null) {
             if (unverified) return newest != null ? State.SIGNED : State.FILE;
-            if (newest != null && dev.peanuts.companion.Catalog.compareVersions(newest, have) > 0) return runs.getAsBoolean() ? State.RUNNING : State.UPDATE;
+            if (newest != null && dev.peanuts.Catalog.compareVersions(newest, have) > 0) return runs.getAsBoolean() ? State.RUNNING : State.UPDATE;
             return State.DONE;
         }
         return newest == null ? State.NONE : built ? State.GET : mine ? State.UNBUILT : State.ADD;
@@ -189,7 +189,7 @@ final class KitShelf {
             i.have = i.pack == null ? null : CompanionPort.installedVersion(i.root, i.pack);
         }
         boolean unverified = i.have != null && !CompanionPort.installedVerified(i.root, i.pack);
-        i.state = companion(i.have, unverified, i.catalog == null ? null : i.catalog.version, i.root != null, t != null, () -> dev.peanuts.companion.Installer.gameRunning(c));
+        i.state = companion(i.have, unverified, i.catalog == null ? null : i.catalog.version, i.root != null, t != null, () -> dev.peanuts.Installer.gameRunning(c));
         if (i.state == State.SIGNED && dev.peanuts.PeanutsPrefs.companionKept(c, titleId).equals(i.catalog.version)) i.state = State.KEPT;
         if (i.catalog != null) { i.next = i.catalog.version; i.size = i.catalog.size; }
         return i;
@@ -244,11 +244,11 @@ final class KitShelf {
 
     /** The line's colour: yellow for what waits for the player, green for what is fine, quiet for the rest */
     static int ink(Item i) {
-        if (i.state == null) return dev.peanuts.app.R.color.bn_text_2;
+        if (i.state == null) return dev.nxnative.android.R.color.bn_text_2;
         switch (i.state) {
-            case UPDATE: case SIGNED: case BUILD: case RUNNING: case APP: return dev.peanuts.app.R.color.bn_accent;
-            case DONE: return dev.peanuts.app.R.color.bn_leaf;
-            default: return dev.peanuts.app.R.color.bn_text_2;
+            case UPDATE: case SIGNED: case BUILD: case RUNNING: case APP: return dev.nxnative.android.R.color.bn_accent;
+            case DONE: return dev.nxnative.android.R.color.bn_leaf;
+            default: return dev.nxnative.android.R.color.bn_text_2;
         }
     }
 }
