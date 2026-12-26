@@ -191,6 +191,7 @@ final class KitFile {
 
         private void kit(File f) throws IOException, PnkImporter.PnkException {
             if (f.length() > PnkStore.MAX_PNK_BYTES) throw new IOException("It is larger than any kit can be.");
+            PnkTrust.ensure(app);  // Load bundled roots before probing, including offline imports.
             PnkImporter.ProbeResult p = new PnkImporter().probeKit(f);
             String id = p.titleId.toUpperCase(Locale.ROOT);
             if (another(id, p.name)) return;
@@ -324,6 +325,7 @@ final class KitFile {
                 file = pnk;
                 if (stopped) { drop(); return; }
                 step(1);
+                PnkTrust.ensure(app);  // Legacy ZIPs are converted locally and need the same trust initialization.
                 PnkImporter.ProbeResult p = new PnkImporter().probeKit(pnk);
                 String id = p.titleId.toUpperCase(Locale.ROOT), why = Kits.pnkCodeProblem(app, pnk, id, p.tier.level);
                 if (why != null) {
