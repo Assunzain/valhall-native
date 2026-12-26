@@ -8,7 +8,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
 
-import dev.peanuts.app.BuildConfig;
+import dev.nxnative.android.BuildConfig;
 import dev.peanuts.app.GpuHere;
 import dev.peanuts.build.KitRun;
 import dev.peanuts.build.KitTestReport;
