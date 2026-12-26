@@ -631,16 +631,11 @@ final class KitsUi {
                             .setPositiveButton("OK", null).show();
                     return;
                 }
-                if (!pnkCanDownload(found)) {
-                    String detail = !found.compatible
-                            ? pnkImpactDetail(found)
-                            : found.hasUpdate ? pnkImpactDetail(found)
-                            : "Build Kit " + found.newest().version + " is already the latest compatible release.";
-                    new Sheet(a).setTitle("No update to install").setMessage(detail)
-                            .setPositiveButton("OK", null).show();
-                    return;
-                }
-                downloadPnkUpdate(a, found, () -> {
+                LibraryScanner.Title game = KitShelf.titleOf(app, titleId);
+                KitShelf.Item item = KitShelf.kitOf(app, found, titleId, name, game);
+                // Always route through the version sheet: it shows GPU/driver test scope and
+                // requires explicit confirmation before using a kit not tested on this device.
+                KitVersions.open(a, item, () -> {
                     if (!a.isFinishing() && !a.isDestroyed()) Library.rescan(a);
                 });
             });
