@@ -51,7 +51,7 @@ public final class KitsPage extends Activity {
     }
 
     private final Runnable onWork = this::work;
-    private boolean companions, wide, removing, searching, offline, checking, loading, again;
+    private boolean companions, wide, removing, searching, offline, checking, loading, again, updateAfterCheck;
     private String filter = "mine", find = "";
     private List<KitShelf.Item> items = new ArrayList<>();
     private Tile check, download, file, all;
@@ -304,11 +304,20 @@ public final class KitsPage extends Activity {
     }
 
     private void updateAll() {
-        if (offline) { check(); return; }
-        int n = 0;
-        for (KitShelf.Item i : items) if (i.state == KitShelf.State.UPDATE) { n++; KitRow.start(this, i, null); }
-        if (n == 0) Haptics.play(all, Haptics.Word.REJECT);
-        work();
+        if (companions) {
+            if (offline) { check(); return; }
+            int companionsReady = 0;
+            for (KitShelf.Item i : items) if (i.state == KitShelf.State.UPDATE) { companionsReady++; KitRow.start(this, i, null); }
+            if (companionsReady == 0) Haptics.play(all, Haptics.Word.REJECT);
+            work();
+            return;
+        }
+        // The list is based on a cached signed feed. Refresh it before deciding that there
+        // is nothing to update; otherwise tapping Update all on a fresh/stale install is a
+        // silent no-op until the player separately taps Check now.
+        if (checking || loading) { updateAfterCheck = true; return; }
+        updateAfterCheck = true;
+        check();
     }
 
     /** Download: which kits are kept here ahead, for the next app too, over which network. The choices count at once; Done starts what is missing */
@@ -414,6 +423,10 @@ public final class KitsPage extends Activity {
                 filters();
                 show();
                 work();
+                if (updateAfterCheck) {
+                    updateAfterCheck = false;
+                    updateAll();
+                }
             });
         }, "kits-list").start();
     }
