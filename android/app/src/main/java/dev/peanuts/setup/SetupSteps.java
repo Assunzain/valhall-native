@@ -43,12 +43,11 @@ public final class SetupSteps {
             case ACCESS: return st.access;
             case KEYS: return st.keys;
             case FIRMWARE: return st.firmware;
-            case GAMES: return st.gameFolders > 0;\n            case KITS: return true;
+            case GAMES: return st.gameFolders > 0;
             case UPDATES: return true;
             default: return false;
         }
     }
-
     /** Whether a step that is not done was left with Later (Keys, Firmware). File access and the games cannot be left */
     public static boolean left(Step s, State st) {
         if (done(s, st)) return false;
