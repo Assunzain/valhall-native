@@ -113,7 +113,7 @@ public final class KitRun {
         public boolean here() { return scope == Scope.SAME || scope == Scope.FAMILY; }
 
         /** Reason enough to ask before the kit is put in place. That nobody tried this very GPU is not: the row says it, and most games would ask */
-        public boolean asks() { return here() ? stage.asks() : all.asks(); }
+        public boolean asks() { return !here() || stage.asks(); }
 
         /** The few words of a kit's row */
         public String words() {
