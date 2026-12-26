@@ -7,8 +7,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
-import dev.peanuts.app.Prefs;
-import dev.peanuts.app.Streams;
+import dev.nxnative.android.Prefs;
+import dev.nxnative.android.Streams;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
