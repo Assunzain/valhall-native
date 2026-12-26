@@ -543,21 +543,13 @@ final class KitsUi {
             // The game-specific manual update action must remain available even when automatic
             // background feed checks are disabled. A tap is an explicit user request and uses
             // syncFeedManual(), which still verifies the signed catalog before offering a kit.
-            LinearLayout remoteRows = new LinearLayout(a);
-            remoteRows.setOrientation(LinearLayout.VERTICAL);
-            PUi.Setting update = new PUi.Setting(a, "", "Build kit update", null)
-                    .value("Find a signed kit for this game, including games not built into this app");
+            PUi.Setting update = new PUi.Setting(a, "", "Build kit", null)
+                    .value("Find or update a signed kit for this game");
             update.chevron(a);
             update.view.setOnClickListener(Haptics.on(Haptics.Word.TICK,
                     v -> checkAndUpdateKit(a, titleId, name, pack)));
-            remoteRows.addView(update.view, PUi.fill());
-            PUi.Setting status = new PUi.Setting(a, "", "Build kit", null)
-                    .value("Check the catalog for a game-specific profile or a newer kit");
-            status.chevron(a);
-            status.view.setOnClickListener(Haptics.on(Haptics.Word.TICK,
-                    v -> checkAndUpdateKit(a, titleId, name, pack)));
-            remoteRows.addView(status.view, PUi.fill());
-            return remoteRows;
+            Icons.tile((TextView) update.view.getChildAt(0), "kit");
+            return update.view;
         }
 
         String now = Kits.version(a, titleId);
