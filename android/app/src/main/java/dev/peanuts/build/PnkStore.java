@@ -482,6 +482,7 @@ public final class PnkStore {
         File old = confinedChild(pnkRoot, id + ".old");
         File swap = confinedChild(pnkRoot, id + ".swap");
         File prior = prev.isDirectory() ? prev : old;
+        if (prior.equals(prev)) deleteQuietly(old);   // .prev is authoritative; discard only a stale transaction directory
         deleteQuietly(swap);
         moveReplacing(dest, swap);
         try { moveReplacing(prior, dest); }
