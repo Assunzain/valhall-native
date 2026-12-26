@@ -564,13 +564,23 @@ public final class LibrarySettings {
             int r = imp.keys(tmp.getPath());
             String err = imp.lastError();
             boolean placed = r == 0 && tmp.renameTo(out);
-            if (!placed) {
+            // Validate the final, persistent path too. This avoids leaving the importer in a
+            // state that only refers to the temporary picker file after it has been renamed.
+            boolean loaded = false;
+            if (placed) {
+                ImporterPort.Holder.KEYS_OK = false;
+                loaded = ImporterPort.ensureKeys(a);
+                if (!loaded) {
+                    android.util.Log.w("peanuts", "prod.keys was accepted from the picker but could not be reloaded from the app's keys folder: " + imp.lastError());
+                }
+            } else {
                 tmp.delete();
-                ImporterPort.Holder.KEYS_OK = false;   // the importer holds the wrong file's keys now: the app's own again, when it has them
+                ImporterPort.Holder.KEYS_OK = false;   // restore the app's previous keys, if any
                 ImporterPort.ensureKeys(a);
-            } else ImporterPort.Holder.KEYS_OK = true;
+            }
+            final boolean ready = placed && loaded;
             UI.post(() -> {
-                if (!placed) { keysRefused(a, "keys refused by the importer: " + err); return; }
+                if (!ready) { keysRefused(a, "keys could not be loaded from the saved prod.keys: " + imp.lastError()); return; }
                 SetupPage.keysRejected = false;
                 Haptics.play(a.getWindow().getDecorView(), Haptics.Word.CLICK);
                 Toasts.makeText(a, "Keys loaded", Toast.LENGTH_LONG).show();
