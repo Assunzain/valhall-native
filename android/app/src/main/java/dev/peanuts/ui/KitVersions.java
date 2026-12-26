@@ -134,7 +134,8 @@ final class KitVersions {
                 if (up) { e.state = "New"; e.ink = R.color.bn_accent; e.primary = true; }
                 e.action = i.have == null ? "Get " + v.version : file ? "Switch to the signed " + v.version : up ? "Update to " + v.version : "Go back to " + v.version;
                 Runnable go = () -> KitWork.kit(a, i.titleId, v, null);
-                e.run = i.have == null ? () -> KitAsk.get(a, i, i.says == null ? null : v == i.entry.newest() ? i.says : v.says(null, KitPhone.of(a, i.titleId)), v.version, go) : go;
+                // Updates and rollbacks need the same device-specific test warning as first installs.
+                e.run = () -> KitAsk.get(a, i, v.says(game, me), v.version, go);
             }
             out.add(e);
         }
