@@ -81,7 +81,27 @@ public final class SettingsPage {
         buildTag = null;
         Map<String, Map<String, List<Item>>> placed = new LinkedHashMap<>();
         Map<String, List<Item>> loose = new HashMap<>();   // whole cards (About), by section
-        for (Item it : collect(content)) {
+        List<Item> collected = collect(content);
+        // Valhall's upstream Settings has only one "Mod kits" row. Add the distinct
+        // Build Kit updater entry here so it is a real, visible Settings row.
+        boolean hasBuildKitUpdates = false;
+        for (Item item : collected) if ("Build Kit Updates".equals(item.title)) hasBuildKitUpdates = true;
+        if (!hasBuildKitUpdates) {
+            PUi.Setting updater = new PUi.Setting(a, "", "Build Kit Updates", null)
+                    .value("Check for and download Build Kit updates");
+            updater.chevron(a);
+            updater.view.setOnClickListener(v -> {
+                Haptics.play(v, Haptics.Word.TICK);
+                KitsPage.open(a, false);
+            });
+            Icons.tile((TextView) updater.view.getChildAt(0), "download");
+            Item synthetic = new Item(updater.view, "Build Kit Updates", "Updates");
+            int modAt = -1;
+            for (int i = 0; i < collected.size(); i++)
+                if ("Mod kits".equals(collected.get(i).title)) { modAt = i; break; }
+            collected.add(modAt >= 0 ? modAt : collected.size(), synthetic);
+        }
+        for (Item it : collected) {
             if (it.title == null) {
                 String sec = SettingsSections.ofHeading(it.heading).key;
                 if (sec.equals("about")) { buildTag = firstText(it.view); continue; }   // upstream's About card: About's own page has its three things
