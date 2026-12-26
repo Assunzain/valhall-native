@@ -16,17 +16,17 @@ public final class SetupSteps {
 
     /** A screen of the setup: its key (kept while the setup is open) and the icon of its explanation on the second screen */
     public enum Step {
-        WELCOME("welcome", "peanut"), ACCESS("access", "lock"), KEYS("keys", "key"), FIRMWARE("firmware", "driver"), GAMES("games", "folder"), DONE("done", "peanut");
+        WELCOME("welcome", "peanut"), ACCESS("access", "lock"), KEYS("keys", "key"), FIRMWARE("firmware", "driver"), GAMES("games", "folder"), UPDATES("updates", "update"), DONE("done", "peanut");
 
         public final String key, icon;
         Step(String key, String icon) { this.key = key; this.icon = icon; }
     }
 
     /** The screens in their order */
-    public static final List<Step> ORDER = Collections.unmodifiableList(Arrays.asList(Step.WELCOME, Step.ACCESS, Step.KEYS, Step.FIRMWARE, Step.GAMES, Step.DONE));
+    public static final List<Step> ORDER = Collections.unmodifiableList(Arrays.asList(Step.WELCOME, Step.ACCESS, Step.KEYS, Step.FIRMWARE, Step.GAMES, Step.UPDATES, Step.DONE));
     /** The steps that count ("Step 2 of 4"): file access first (the game folders and the firmware are read with it), then the keys, so the first scan of the
      * games has their names and covers */
-    public static final List<Step> COUNTED = Collections.unmodifiableList(Arrays.asList(Step.ACCESS, Step.KEYS, Step.FIRMWARE, Step.GAMES));
+    public static final List<Step> COUNTED = Collections.unmodifiableList(Arrays.asList(Step.ACCESS, Step.KEYS, Step.FIRMWARE, Step.GAMES, Step.UPDATES));
 
     /** What is set up now, and what the player left */
     public static final class State {
@@ -44,6 +44,7 @@ public final class SetupSteps {
             case KEYS: return st.keys;
             case FIRMWARE: return st.firmware;
             case GAMES: return st.gameFolders > 0;
+            case UPDATES: return true;
             default: return false;
         }
     }
