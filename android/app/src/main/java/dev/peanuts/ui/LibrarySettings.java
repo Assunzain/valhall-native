@@ -513,10 +513,24 @@ public final class LibrarySettings {
 
     /** As upstream's MainActivity.openAccessSettings: the app's own All files access page, else the list */
     static void openAccessSettings(Activity a) {
+        // Some Android builds return to the app without reopening Settings when the grant is
+        // already enabled. Treat that as completion and refresh the setup/library immediately.
+        if (Environment.isExternalStorageManager()) {
+            SetupPage.resumed(a);
+            Library.changed(a);
+            return;
+        }
         try {
-            a.startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.getPackageName())));
+            Intent own = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:" + a.getPackageName()));
+            a.startActivity(own);
         } catch (Exception e) {
-            a.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+            try {
+                a.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+            } catch (Exception fallback) {
+                android.util.Log.e("peanuts", "Cannot open All files access settings", fallback);
+                error(a, "Android could not open All files access settings. Open Settings > Apps > Peanuts Native > Special app access > All files access and enable it.");
+            }
         }
     }
 
