@@ -67,9 +67,11 @@ public final class KitRows {
             Map<String, List<CompanionPort.Item>> all = KitShelf.catalog(false);
             post(k, KitShelf.companionOf(c, all == null ? null : all.get(titleId), titleId, name, t));
             // Check signed releases for games which have no built-in profile.
-            if (kit != null && t != null && t.status == LibraryScanner.Status.NO_PROFILE
-                    && dev.peanuts.build.PnkFeedClient.feedAllowed(c)) {
-                dev.peanuts.build.PnkFeedClient.FeedSnapshot snap = dev.peanuts.build.PnkFeedClient.syncFeed(c, null);
+            if (kit != null && t != null && t.status == LibraryScanner.Status.NO_PROFILE) {
+                // A game-specific kit lookup is a user-facing action on this game's page.
+                // Do not tie it to the optional background "Look for new kits" preference:
+                // that preference controls automatic checks, not whether the player can get support.
+                dev.peanuts.build.PnkFeedClient.FeedSnapshot snap = dev.peanuts.build.PnkFeedClient.syncFeedManual(c, null);
                 if (snap.signatureVerified && snap.error == null) {
                     dev.peanuts.build.PnkFeedClient.FeedEntry fresh = dev.peanuts.build.PnkFeedClient.entryFor(c, titleId);
                     KitShelf.Item offered = KitShelf.kitOf(c, fresh, titleId, name, t);
