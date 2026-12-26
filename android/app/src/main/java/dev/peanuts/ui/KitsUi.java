@@ -553,7 +553,9 @@ final class KitsUi {
         String value = !built.isEmpty() && KitNotes.compare(built, now) < 0 ? "Built with " + built + ". Version " + now + " is ready, rebuild to use it."
                 : Kits.isUnchecked(a, titleId) ? "Not checked, your own file" : now + (date == null ? "" : ", " + date) + (h.isEmpty() ? "" : ". What's new");
         PUi.Setting r = new PUi.Setting(a, "", "Build kit", null).value(value);
-        if (!h.isEmpty()) { r.chevron(a); r.view.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> history(a, titleId, name, built))); }
+        r.chevron(a);
+        r.view.setOnClickListener(Haptics.on(Haptics.Word.TICK,
+                v -> KitManageMenu.open(a, titleId, name, pack, () -> history(a, titleId, name, built))));
         Icons.tile((TextView) r.view.getChildAt(0), "kit");
         return r.view;
     }
