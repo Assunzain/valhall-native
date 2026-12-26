@@ -537,7 +537,26 @@ final class KitsUi {
      * a tap shows What's new. null in a bundled APK and for a game with no kit
      */
     static View sheetRow(Activity a, String titleId, String name, java.io.File pack) {
-        if (!Kits.remote()) return null;
+        // PNK feed is independent of APK-bundled legacy kits. Keep update actions visible
+        // even when this app has no built-in profile for the game (NO_PROFILE).
+        if (!Kits.remote()) {
+            if (!PnkFeedClient.feedAllowed(a)) return null;
+            LinearLayout remoteRows = new LinearLayout(a);
+            remoteRows.setOrientation(LinearLayout.VERTICAL);
+            PUi.Setting update = new PUi.Setting(a, "", "Build kit update", null)
+                    .value("Find a signed kit for this game, including games not built into this app");
+            update.chevron(a);
+            update.view.setOnClickListener(Haptics.on(Haptics.Word.TICK,
+                    v -> checkAndUpdateKit(a, titleId, name, pack)));
+            remoteRows.addView(update.view, PUi.fill());
+            PUi.Setting status = new PUi.Setting(a, "", "Build kit", null)
+                    .value("Check the catalog for a game-specific profile or a newer kit");
+            status.chevron(a);
+            status.view.setOnClickListener(Haptics.on(Haptics.Word.TICK,
+                    v -> checkAndUpdateKit(a, titleId, name, pack)));
+            remoteRows.addView(status.view, PUi.fill());
+            return remoteRows;
+        }
 
         String now = Kits.version(a, titleId);
         String mark = Kits.mark(a, titleId, pack);
