@@ -141,6 +141,7 @@ public final class KitWork {
         File staged = PnkFeedClient.fetchVersionToStage(app, id, v, p);
         try {
             checks.run();
+            PnkTrust.ensure(app);  // Do not rely on a prior feed refresh to initialize trust.
             PnkImporter.ProbeResult probe = new PnkImporter().probeKit(staged);
             if (!id.equalsIgnoreCase(probe.titleId) || probe.tier.level >= 2) throw new IOException("This is not the signed kit of the game.");
             PnkFeedClient.FeedEntry e = PnkFeedClient.entryFor(app, id);
