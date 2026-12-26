@@ -759,11 +759,9 @@ final class KitsUi {
             if (now) look.run(); else state.setVisibility(View.GONE);
             show.run(); changed.run();
         });
-        Icons.tile((TextView) check.view.getChildAt(0), "update");
         wrap.row(check.view);
         PUi.Setting file = new PUi.Setting(a, "", "Use a kit file…", Haptics.on(Haptics.Word.TICK, v -> KitImportUi.pick(a, null)))
                 .value("A mod kit downloaded on another device").chevron(a);
-        Icons.tile((TextView) file.view.getChildAt(0), "folder");
         wrap.row(file.view);
         PUi.sheet(a, "Mod kits", wrap).setPositiveButton("Done", null).show();
     }
