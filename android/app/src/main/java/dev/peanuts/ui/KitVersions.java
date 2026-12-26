@@ -13,7 +13,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-import dev.peanuts.app.R;
+import dev.nxnative.android.R;
 import dev.peanuts.build.KitNotes;
 import dev.peanuts.build.KitRun;
 import dev.peanuts.build.KitStage;
