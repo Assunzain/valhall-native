@@ -73,7 +73,7 @@ public final class KitRows {
         a.runOnUiThread(() -> {
             if (a.isFinishing() || a.isDestroyed()) return;
             companion.show(c);
-            if (kit == null) GamePage.companionSays(titleId, KitShelf.line(c));
+            // This Valhall GamePage revision has no companion-line update hook.
             show.view.setVisibility(c.have != null ? View.VISIBLE : View.GONE);
             if (k == null) return;
             KitShelf.Item was = last;
