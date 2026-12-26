@@ -71,13 +71,13 @@ public final class KitsPage extends Activity {
         if (saved != null) { filter = saved.getString("filter", "mine"); removing = saved.getBoolean("removing"); }
         getWindow().setDecorFitsSystemWindows(false);
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(PUi.col(this, R.color.pn_bg));
+        frame.setBackgroundColor(PUi.col(this, R.color.bn_bg));
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.addView(header());
         tiles = tiles();
         PUi.add(page, tiles, 8);
-        banner = PUi.inner(this, R.color.pn_warn_tint);
+        banner = PUi.inner(this, R.color.bn_warn_tint);
         banner.setVisibility(View.GONE);
         PUi.add(page, banner, 8);
         filters = new FrameLayout(this);
@@ -169,7 +169,7 @@ public final class KitsPage extends Activity {
         Tile(String pic, String title, View.OnClickListener l) {
             super(KitsPage.this);
             Context c = KitsPage.this;
-            setBackground(ThemeParts.pressable(c, ThemeParts.Part.CARD, PUi.col(c, R.color.pn_card), PUi.dp(c, 16), PUi.col(c, R.color.pn_card_stroke), PUi.dp(c, 1)));
+            setBackground(ThemeParts.pressable(c, ThemeParts.Part.CARD, PUi.col(c, R.color.bn_card), PUi.dp(c, 16), PUi.col(c, R.color.bn_card_stroke), PUi.dp(c, 1)));
             setOutlineProvider(new android.view.ViewOutlineProvider() {
                 @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), PUi.dp(c, 16)); }
             });
@@ -181,8 +181,8 @@ public final class KitsPage extends Activity {
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPadding(PUi.dp(c, 10), PUi.dp(c, 7), PUi.dp(c, 8), PUi.dp(c, 7));
             FrameLayout f = new FrameLayout(c);
-            icon = PUi.text(c, "", 16, R.color.pn_text, 400);
-            icon.setBackground(ThemeParts.surface(c, ThemeParts.Part.TILE, PUi.col(c, R.color.pn_tint), PUi.dp(c, 11), 0, 0));
+            icon = PUi.text(c, "", 16, R.color.bn_text, 400);
+            icon.setBackground(ThemeParts.surface(c, ThemeParts.Part.TILE, PUi.col(c, R.color.bn_tint), PUi.dp(c, 11), 0, 0));
             f.addView(icon, new FrameLayout.LayoutParams(PUi.dp(c, 36), PUi.dp(c, 36)));
             Icons.tile(icon, pic);
             ring = Steps.ring(c, 20);
@@ -191,10 +191,10 @@ public final class KitsPage extends Activity {
             LinearLayout col = new LinearLayout(c);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setPadding(PUi.dp(c, 10), 0, 0, 0);
-            name = PUi.text(c, title, 14, R.color.pn_text, 700);
+            name = PUi.text(c, title, 14, R.color.bn_text, 700);
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            line = PUi.text(c, "", 12, R.color.pn_text_2, 400);
+            line = PUi.text(c, "", 12, R.color.bn_text_2, 400);
             line.setSingleLine(true);
             line.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(name);
@@ -212,7 +212,7 @@ public final class KitsPage extends Activity {
         void say(String title, String s, int ink, boolean busy, int permille) {
             name.setText(title);
             line.setText(s);
-            line.setTextColor(PUi.col(KitsPage.this, ink == 0 ? R.color.pn_text_2 : ink));
+            line.setTextColor(PUi.col(KitsPage.this, ink == 0 ? R.color.bn_text_2 : ink));
             icon.setForegroundTintList(busy ? android.content.res.ColorStateList.valueOf(Color.TRANSPARENT) : null);
             ring.setVisibility(busy ? VISIBLE : GONE);
             bar.setVisibility(permille < 0 ? GONE : VISIBLE);
@@ -246,7 +246,7 @@ public final class KitsPage extends Activity {
     private void work() {
         if (isDestroyed()) return;
         if (checking) check.say("Check now", "Looking at GitHub", 0, true, -1);
-        else check.say("Check now", offline ? "No internet" : checked(), offline ? R.color.pn_danger : 0, false, -1);
+        else check.say("Check now", offline ? "No internet" : checked(), offline ? R.color.bn_danger : 0, false, -1);
         Kits.Tally t = KitsAhead.run();
         if (!companions && KitsAhead.running() && t != null && t.end == null)
             download.say("Downloading", t.of == 0 ? "Looking what is new" : t.have + " of " + t.of + " kits", 0, true, t.of == 0 ? -1 : t.permille());
@@ -255,7 +255,7 @@ public final class KitsPage extends Activity {
         int ups = 0;
         for (KitShelf.Item i : items) if (i.state == KitShelf.State.UPDATE) ups++;
         if (run != null) all.say(run[1] == 1 ? "Working" : "Updating " + run[0] + " of " + run[1], "Tap to stop", 0, true, run[2]);
-        else all.say("Update all", offline ? "Needs internet" : ups == 0 ? "Nothing to do" : ups == 1 ? "1 ready" : ups + " ready", ups > 0 && !offline ? R.color.pn_accent : 0, false, -1);
+        else all.say("Update all", offline ? "Needs internet" : ups == 0 ? "Nothing to do" : ups == 1 ? "1 ready" : ups + " ready", ups > 0 && !offline ? R.color.bn_accent : 0, false, -1);
         banner();
     }
 
@@ -327,7 +327,7 @@ public final class KitsPage extends Activity {
             rb.setId(View.generateViewId());
             android.text.SpannableString s = new android.text.SpannableString(x[1] + "\n" + x[2]);
             s.setSpan(new android.text.style.AbsoluteSizeSpan(13, true), x[1].length(), s.length(), 0);
-            s.setSpan(new android.text.style.ForegroundColorSpan(PUi.col(this, R.color.pn_text_2)), x[1].length(), s.length(), 0);
+            s.setSpan(new android.text.style.ForegroundColorSpan(PUi.col(this, R.color.bn_text_2)), x[1].length(), s.length(), 0);
             rb.setText(s);
             rb.setTextSize(16);
             rb.setPadding(PUi.dp(this, 16), PUi.dp(this, 5), 0, PUi.dp(this, 5));
@@ -368,7 +368,7 @@ public final class KitsPage extends Activity {
 
     private void remove(boolean on) {
         removing = on;
-        bin.setBackground(ThemeParts.pressable(this, on ? ThemeParts.Part.PRIMARY : ThemeParts.Part.TILE, PUi.col(this, on ? R.color.pn_primary : R.color.pn_tint), PUi.dp(this, 14), 0, 0));
+        bin.setBackground(ThemeParts.pressable(this, on ? ThemeParts.Part.PRIMARY : ThemeParts.Part.TILE, PUi.col(this, on ? R.color.bn_banana : R.color.bn_tint), PUi.dp(this, 14), 0, 0));
         bin.setImageDrawable(Icons.get(this, "trash", on ? Icons.Ink.ON_BANANA : Icons.Ink.NORMAL));
         bin.setSelected(on);
         for (int i = 0; i < list.getChildCount(); i++) if (list.getChildAt(i) instanceof KitRow) ((KitRow) list.getChildAt(i)).removing(on);
@@ -440,11 +440,11 @@ public final class KitsPage extends Activity {
             e.setSingleLine(true);
             e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);   // held sideways: the keyboard below the list, not over it
             e.setText(find);
-            e.setTextColor(PUi.col(this, R.color.pn_text));
-            e.setHintTextColor(PUi.col(this, R.color.pn_text_2));
+            e.setTextColor(PUi.col(this, R.color.bn_text));
+            e.setHintTextColor(PUi.col(this, R.color.bn_text_2));
             e.setMinHeight(PUi.dp(this, 46));
             e.setPadding(PUi.dp(this, 14), 0, PUi.dp(this, 14), 0);
-            e.setBackground(ThemeParts.surface(this, ThemeParts.Part.PILL, PUi.col(this, R.color.pn_tint), PUi.dp(this, 14), PUi.col(this, R.color.pn_card_stroke), PUi.dp(this, 1)));
+            e.setBackground(ThemeParts.surface(this, ThemeParts.Part.PILL, PUi.col(this, R.color.bn_tint), PUi.dp(this, 14), PUi.col(this, R.color.bn_card_stroke), PUi.dp(this, 1)));
             e.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
                 @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -536,7 +536,7 @@ public final class KitsPage extends Activity {
                 : filter.equals("file") ? new String[] {"Nothing from a file", "Import a file puts it here"}
                 : filter.equals("mine") ? new String[] {"No games yet", "Your games show here once they are in the library"}
                 : new String[] {"Nothing to show yet", "Check now looks what is there"};
-        TextView t = PUi.text(this, s[0], 16, R.color.pn_text, 700), u = PUi.small(this, s[1]);
+        TextView t = PUi.text(this, s[0], 16, R.color.bn_text, 700), u = PUi.small(this, s[1]);
         t.setGravity(Gravity.CENTER);
         u.setGravity(Gravity.CENTER);
         t.setPadding(0, PUi.dp(this, 30), 0, PUi.dp(this, 4));
@@ -574,7 +574,7 @@ public final class KitsPage extends Activity {
         Runnable run = r;
         LinearLayout row = PUi.row(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(PUi.text(this, say, 14, R.color.pn_text, 400), PUi.weight());
+        row.addView(PUi.text(this, say, 14, R.color.bn_text, 400), PUi.weight());
         Button b = PUi.button(this, word, PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> run.run()));
         row.addView(b, PUi.wrap());
         banner.addView(row, PUi.fill());
