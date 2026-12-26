@@ -87,8 +87,18 @@ final class KitAsk {
         if (i.companion || says == null || !says.asks()) { go.run(); return; }
         dev.peanuts.build.KitStage stage = says.stage;
         boolean broken = stage == dev.peanuts.build.KitStage.BROKEN;
-        new KitAsk(a, "kit", broken ? says.here() ? "This game does not run here yet" : "This game does not run yet" : stage == dev.peanuts.build.KitStage.UNTESTED ? "This kit is untested" : "This kit is experimental", i.name + ", build kit " + version)
-                .say(broken && says.here() ? "It was tried on " + says.run.where() + ", like yours, and did not run." + (says.instead == null ? "" : " It runs with " + dev.peanuts.build.KitRun.driverWord(says.instead.driver) + ": choose that driver for the game first.") : stage.words)
+        boolean differentGpu = !says.here();
+        String title = broken && says.here() ? "This game does not run here yet"
+                : differentGpu ? "Not tested on your GPU"
+                : stage == dev.peanuts.build.KitStage.UNTESTED ? "This kit is untested" : "This kit is experimental";
+        String detail = differentGpu
+                ? "The reported test is " + (says.run == null ? "not tied to your GPU" : "on " + says.run.where())
+                    + ". Your GPU/driver has not been verified by that result. The kit may fail or behave differently."
+                : broken ? "It was tried on " + says.run.where() + ", like yours, and did not run."
+                    + (says.instead == null ? "" : " It runs with " + dev.peanuts.build.KitRun.driverWord(says.instead.driver) + ": choose that driver for the game first.")
+                    : stage.words;
+        new KitAsk(a, "kit", title, i.name + ", build kit " + version)
+                .say(detail)
                 .card(false, "What can happen", "The game may not build, not start or look wrong. You can remove the kit again at any time.")
                 .show("Not now", null, null, null, "Get it anyway", go);
     }
