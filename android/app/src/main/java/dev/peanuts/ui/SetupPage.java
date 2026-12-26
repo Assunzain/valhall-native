@@ -14,6 +14,8 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import dev.nxnative.android.R;
@@ -620,6 +622,16 @@ final class SetupPage {
         }));
     }
 
+
+
+    /** Final setup summary; the last action hands over to the normal library. */
+    private static void done(Activity a, LinearLayout body, SetupSteps.State st, List<View> buttons) {
+        Flow chips = new Flow(a);
+        if (!st.keys) chips.addView(chip(a, "key", "Keys later: needed before your first build", null, Chip.WARN, null));
+        if (!st.firmware) chips.addView(chip(a, "driver", "Firmware later: needed before your first build", null, Chip.WARN, null));
+        if (chips.getChildCount() > 0) body.addView(chips, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        buttons.add(primary = main(a, "Continue", null, v -> lastWait(a)));
+    }
 
     private static final long COVER_MIN_MS = 1800, COVER_MAX_MS = 10000, COVER_POLL_MS = 200;
 
