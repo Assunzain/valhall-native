@@ -496,6 +496,14 @@ public final class PeanutsPrefs {
     // (Removed: a dead, unread duplicate of the "second screen physical/off" pref - dev.peanuts.settings.CompanionSection.secondScreen() is the one
     // Companion.java actually reads, in its own SharedPreferences file ("peanuts", MODE_MULTI_PROCESS).)
 
+    /** Build Kit port preferences. Kept in the app's existing private peanuts store. */
+    public static boolean companionsAuto(Context c) { return of(c).getBoolean("companions_auto", false); }
+    public static void companionsAuto(Context c, boolean on) { of(c).edit().putBoolean("companions_auto", on).apply(); }
+    public static boolean kitsNext(Context c) { return of(c).getBoolean("kits_next", true); }
+    public static void kitsNext(Context c, boolean on) { of(c).edit().putBoolean("kits_next", on).apply(); }
+    public static String companionKept(Context c, String titleId) { return of(c).getString(key(titleId, "companion_kept"), ""); }
+    public static void companionKept(Context c, String titleId, String version) { put(c, key(titleId, "companion_kept"), version); }
+
     private static void put(Context c, String k, String v) {
         SharedPreferences.Editor e = of(c).edit();
         if (v == null || v.isEmpty()) e.remove(k); else e.putString(k, v);
