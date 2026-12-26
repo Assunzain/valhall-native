@@ -6,8 +6,8 @@ package dev.peanuts.build;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import dev.peanuts.app.BuildConfig;
-import dev.peanuts.app.Prefs;
+import dev.nxnative.android.BuildConfig;
+import dev.nxnative.android.Prefs;
 
 import org.json.JSONArray;
 import org.json.JSONException;
