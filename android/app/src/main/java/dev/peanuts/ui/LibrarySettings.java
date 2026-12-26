@@ -578,7 +578,13 @@ public final class LibrarySettings {
         if (PeanutsPrefs.hasKeys(a) && fontsState != null && fontsState.startsWith("Firmware not added: add your prod.keys")) { fontsState = null; firmwareTried = null; }
         firmwareAfterAccess(a);
         refreshRows();
+        if (SetupPage.needed(a)) {
+            PeanutsPrefs.setupMark(a, "keys_later", false);
+            SetupPage.keysRejected = false;
+        }
         if (GameSheet.current != null) GameSheet.current.keysChanged();
+        // Rebuild Home's setup step from the newly persisted keys state instead of leaving the
+        // old "Choose prod.keys" screen in place until the user navigates away and back.
         Library.changed(a);
     }
 
