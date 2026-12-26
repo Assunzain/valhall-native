@@ -33,7 +33,7 @@ public final class SetupSteps {
         public boolean access;                  // Android's All files access
         public boolean keys, firmware;          // prod.keys in the app; the firmware's fonts read
         public int gameFolders, addonFolders;   // the folder lists' sizes
-        public boolean keysLater, firmwareLater;   // Later on Keys or Firmware
+        public boolean keysLater, firmwareLater;\n        public boolean lookForKits = true;   // Later on Keys or Firmware
         public Step furthest = Step.WELCOME;    // the furthest screen the player has reached: the peanut cracks only for a step reached
     }
 
@@ -43,7 +43,7 @@ public final class SetupSteps {
             case ACCESS: return st.access;
             case KEYS: return st.keys;
             case FIRMWARE: return st.firmware;
-            case GAMES: return st.gameFolders > 0;
+            case GAMES: return st.gameFolders > 0;\n            case KITS: return true;
             case UPDATES: return true;
             default: return false;
         }
