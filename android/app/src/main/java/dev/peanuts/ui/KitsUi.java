@@ -496,7 +496,7 @@ final class KitsUi {
         android.widget.ProgressBar bar = Strip.card(a);
         bar.setMax(1000);
         box.add(bar, 10);
-        android.app.AlertDialog d = new Sheet(a).icon("kit").setTitle("Getting the kit").setView(box)
+        android.app.AlertDialog d = new Sheet(a).setTitle("Getting the kit").setView(box)
                 .setNegativeButton("Cancel", (x, w) -> { KitWork.Step s = KitWork.of(key); if (s != null) s.stop = true; }).show();
         d.setCanceledOnTouchOutside(false);
         Runnable tick = () -> {
