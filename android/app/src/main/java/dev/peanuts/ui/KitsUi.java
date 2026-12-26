@@ -518,7 +518,7 @@ final class KitsUi {
                 return;
             }
             Feel.accepted(a);
-            Library.rescan(a, () -> { if (!a.isFinishing() && !a.isDestroyed() && afterInstalled != null) afterInstalled.run(); });
+            Library.rescan(a); if (!a.isFinishing() && !a.isDestroyed() && afterInstalled != null) a.getWindow().getDecorView().post(afterInstalled);
         });
         tick.run();
     }
