@@ -5,9 +5,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The first-run setup's steps as data (dev.peanuts.ui.SetupPage draws them): a welcome, four steps (file access, keys, firmware, the game folders, which
+ * The first-run setup's steps as data (dev.peanuts.ui.SetupPage draws them): a welcome, five steps (file access, keys, firmware, the game folders and Build Kit updates, which
  * also take the update and DLC folders) and the end. What makes a step done, which a player may leave for later, where the setup goes on, and how far the
- * peanut has cracked: whole on the welcome, a quarter for each step done that the player has reached, open at the end. File access and a game folder are
+ * peanut has cracked: whole on the welcome, a fifth for each step done that the player has reached, open at the end. File access and a game folder are
  * needed to finish: keys and firmware are needed before the first build, which asks for them then. Plain Java (no android.*):
  * peanuts/tests/test_setup_steps.py runs SetupStepsJvmTest on it.
  */
@@ -24,7 +24,7 @@ public final class SetupSteps {
 
     /** The screens in their order */
     public static final List<Step> ORDER = Collections.unmodifiableList(Arrays.asList(Step.WELCOME, Step.ACCESS, Step.KEYS, Step.FIRMWARE, Step.GAMES, Step.UPDATES, Step.DONE));
-    /** The steps that count ("Step 2 of 4"): file access first (the game folders and the firmware are read with it), then the keys, so the first scan of the
+    /** The steps that count ("Step 2 of 5"): file access first (the game folders and the firmware are read with it), then the keys, so the first scan of the
      * games has their names and covers */
     public static final List<Step> COUNTED = Collections.unmodifiableList(Arrays.asList(Step.ACCESS, Step.KEYS, Step.FIRMWARE, Step.GAMES, Step.UPDATES));
 
