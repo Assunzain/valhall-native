@@ -34,8 +34,8 @@ final class KitAsk {
 
     /** good: a head in green, else a warning's in yellow on the warning tint */
     KitAsk card(boolean good, String head, CharSequence text) {
-        LinearLayout c = PUi.inner(a, good ? R.color.pn_tint : R.color.pn_warn_tint);
-        c.addView(PUi.text(a, head, 13, good ? R.color.pn_leaf : R.color.pn_accent, 700));
+        LinearLayout c = PUi.inner(a, good ? R.color.bn_tint : R.color.bn_warn_tint);
+        c.addView(PUi.text(a, head, 13, good ? R.color.bn_leaf : R.color.bn_accent, 700));
         PUi.add(c, PUi.body(a, text), 2);
         box.add(c, 12);
         return this;
