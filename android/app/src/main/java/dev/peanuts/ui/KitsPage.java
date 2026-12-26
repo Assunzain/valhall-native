@@ -30,7 +30,7 @@ import java.util.Locale;
 import java.util.function.Predicate;
 
 import dev.peanuts.PeanutsPrefs;
-import dev.peanuts.app.R;
+import dev.nxnative.android.R;
 import dev.peanuts.build.BuildLogBundle;
 import dev.peanuts.build.Kits;
 import dev.peanuts.build.KitsAhead;
