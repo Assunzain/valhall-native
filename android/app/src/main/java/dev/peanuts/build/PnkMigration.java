@@ -113,7 +113,7 @@ public final class PnkMigration {
                 PnkFeedClient.readCachedSnapshot(c),
                 p);
         if (summary.failed == 0) {
-            Prefs.open(c, PREFS).edit().putInt(KEY_DONE_VERSION, SCHEMA_VERSION).commit();
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_DONE_VERSION, SCHEMA_VERSION).commit();
         }
         return summary;
     }
