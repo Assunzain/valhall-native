@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
-import dev.nxnative.android.Prefs;
 import dev.nxnative.android.Streams;
 
 import org.json.JSONArray;
@@ -73,7 +72,7 @@ public final class PnkTrust {
             lastError = e.getMessage();
             return;
         }
-        SharedPreferences p = Prefs.open(c, PREFS);
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long minDelegations = Math.max(0L, p.getLong(KEY_DELEGATIONS_SERIAL, 0L));
         long minRevocations = Math.max(0L, p.getLong(KEY_REVOCATIONS_SERIAL, 0L));
         byte[] rootKeys = asset(c, "root_keys.toml");
@@ -88,7 +87,7 @@ public final class PnkTrust {
 
     /** Returns the persisted trust metadata and latest error (if any). */
     public static TrustStatus trustStatus(Context c) {
-        SharedPreferences p = Prefs.open(c, PREFS);
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String err = lastError != null ? lastError : p.getString(KEY_LAST_ERROR, null);
         if (err != null && err.isEmpty()) err = null;
         return new TrustStatus(
@@ -148,7 +147,7 @@ public final class PnkTrust {
             return fail(c, "Native trust verifier is unavailable: " + e.getMessage());
         }
 
-        SharedPreferences p = Prefs.open(c, PREFS);
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long prevDelegations = Math.max(0L, p.getLong(KEY_DELEGATIONS_SERIAL, 0L));
         long prevRevocations = Math.max(0L, p.getLong(KEY_REVOCATIONS_SERIAL, 0L));
         long prevUpdatedMs = Math.max(0L, p.getLong(KEY_LAST_UPDATED_MS, 0L));
@@ -288,7 +287,7 @@ public final class PnkTrust {
         lastError = message;
         Log.w(TAG, message);
         try {
-            Prefs.open(c, PREFS).edit().putString(KEY_LAST_ERROR, message).commit();
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LAST_ERROR, message).commit();
         } catch (RuntimeException ignored) {
         }
         return message;
