@@ -413,14 +413,14 @@ final class KitFile {
             ask("warning", "Close the game first", fileName).say("A game is running. The companion can change once it is closed.").show("Install when it closes", () -> {
                 open("companion", "Close the game first", fileName, "Keep the app open until then.", true, "Waiting for the game to close");
                 work(() -> {
-                    while (!stopped && dev.peanuts.companion.Installer.gameRunning(app)) try { Thread.sleep(1000); } catch (InterruptedException e) { stopped = true; }
+                    while (!stopped && dev.peanuts.Installer.gameRunning(app)) try { Thread.sleep(1000); } catch (InterruptedException e) { stopped = true; }
                     if (stopped) drop(); else ui(then);
                 });
             }, null, null, "Cancel", null);
         }
 
         private void install(File f, String name, String version, String newest, boolean older, CompanionPort.Item known) {
-            if (dev.peanuts.companion.Installer.gameRunning(app)) { waitForGame(() -> install(f, name, version, newest, older, known)); return; }
+            if (dev.peanuts.Installer.gameRunning(app)) { waitForGame(() -> install(f, name, version, newest, older, known)); return; }
             open("companion", "Installing the companion", name + ", companion " + version, "The companion you have now stays until this one is complete.", false, "Checking every part", "Putting it beside the game");
             work(() -> {
                 CompanionImport.Done d;
