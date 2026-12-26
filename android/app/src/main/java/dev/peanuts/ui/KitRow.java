@@ -12,7 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import dev.peanuts.app.R;
+import dev.nxnative.android.R;
 
 /**
  * A row of a build kit or a companion, the same on Settings' two pages and on a game's page: its name, where it stands, the app version it needs, its own
