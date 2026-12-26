@@ -244,11 +244,11 @@ final class KitShelf {
 
     /** The line's colour: yellow for what waits for the player, green for what is fine, quiet for the rest */
     static int ink(Item i) {
-        if (i.state == null) return dev.peanuts.app.R.color.pn_text_2;
+        if (i.state == null) return dev.peanuts.app.R.color.bn_text_2;
         switch (i.state) {
-            case UPDATE: case SIGNED: case BUILD: case RUNNING: case APP: return dev.peanuts.app.R.color.pn_accent;
-            case DONE: return dev.peanuts.app.R.color.pn_leaf;
-            default: return dev.peanuts.app.R.color.pn_text_2;
+            case UPDATE: case SIGNED: case BUILD: case RUNNING: case APP: return dev.peanuts.app.R.color.bn_accent;
+            case DONE: return dev.peanuts.app.R.color.bn_leaf;
+            default: return dev.peanuts.app.R.color.bn_text_2;
         }
     }
 }
