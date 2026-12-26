@@ -540,7 +540,9 @@ final class KitsUi {
         // PNK feed is independent of APK-bundled legacy kits. Keep update actions visible
         // even when this app has no built-in profile for the game (NO_PROFILE).
         if (!Kits.remote()) {
-            if (!PnkFeedClient.feedAllowed(a)) return null;
+            // The game-specific manual update action must remain available even when automatic
+            // background feed checks are disabled. A tap is an explicit user request and uses
+            // syncFeedManual(), which still verifies the signed catalog before offering a kit.
             LinearLayout remoteRows = new LinearLayout(a);
             remoteRows.setOrientation(LinearLayout.VERTICAL);
             PUi.Setting update = new PUi.Setting(a, "", "Build kit update", null)
