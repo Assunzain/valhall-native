@@ -32,7 +32,7 @@ final class KitTests {
         if (games.remove(game)) games.add(0, game);
         for (String g : games) game(a, box, g, stages.get(g), runs.get(g), g.equals(game), me);
         box.group(PUi.small(a, "You played it? Help › Report how it runs… on the game's page adds your device."));
-        new Sheet(a).closes().setTitle("Tests").setView(box).create().show();
+        new Sheet(a).setTitle("Tests").setView(box).create().show();
     }
 
     /** How many tests there are, over all game versions */
@@ -69,11 +69,8 @@ final class KitTests {
         words.addView(n);
         r.addView(words, PUi.weight());
         r.addView(PUi.text(a, best.stage.word, 13, KitRow.ink(best.stage), 700));
-        ImageView way = new ImageView(a);
-        way.setImageDrawable(PUi);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(PUi.dp(a, 18), PUi.dp(a, 18));
-        lp.setMarginStart(PUi.dp(a, 8));
-        r.addView(way, lp);
+        View way = new View(a);
+        way.setVisibility(View.GONE);
         PUi.add(list, r, list.getChildCount() == 0 ? 0 : 6);
         all.setOrientation(LinearLayout.VERTICAL);
         all.setPadding(PUi.dp(a, 14), PUi.dp(a, 4), PUi.dp(a, 14), PUi.dp(a, 6));
