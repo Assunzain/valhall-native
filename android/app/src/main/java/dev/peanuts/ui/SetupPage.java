@@ -15,6 +15,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import dev.nxnative.android.R;
@@ -406,6 +407,7 @@ final class SetupPage {
             case KEYS: keys(a, body, st, buttons); break;
             case FIRMWARE: firmware(a, body, st, buttons, wide); break;
             case GAMES: games(a, body, st, buttons); break;
+            case UPDATES: updates(a, body, buttons); break;
             default: done(a, body, st, buttons);
         }
         View spacer = new View(a);
@@ -437,6 +439,7 @@ final class SetupPage {
             case KEYS: return "Add your keys";
             case FIRMWARE: return "Add your firmware";
             case GAMES: return "Where are your games?";
+            case UPDATES: return "Keep your games up to date?";
             default: {
                 int n = gamesFound();
                 Library lib = Library.now();
@@ -452,6 +455,7 @@ final class SetupPage {
             case KEYS: return "The prod.keys of your own console. The app opens NSP and XCI files with them; they never leave this device.";
             case FIRMWARE: return "Games take their fonts from it, Miis their parts. The same version as your keys.";
             case GAMES: return "Every folder with NSP, NSZ, XCI, XCZ, .nup files or dump folders. Add each place you keep games.";
+            case UPDATES: return "New games and fixes come as small Build Kits, without an app update. The app asks before it changes a game.";
             default:
                 return "In " + count(st.gameFolders, "game folder") + (st.addonFolders > 0 ? ", with " + count(st.addonFolders, "update and DLC folder") : "")
                         + ". Anything here can be changed later in Settings.";
@@ -586,6 +590,40 @@ final class SetupPage {
         buttons.add(next);
     }
 
+    /** Daily signed Build Kit checks, on unmetered Wi-Fi by default; the player can change this later in Settings. */
+    private static void updates(Activity a, LinearLayout body, List<View> buttons) {
+        LinearLayout card = new LinearLayout(a);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(PUi.dp(a, 16), PUi.dp(a, 14), PUi.dp(a, 14), PUi.dp(a, 14));
+        card.setBackground(PUi.round(PUi.col(a, R.color.bn_card), PUi.dp(a, 20),
+                PUi.col(a, R.color.bn_card_stroke), PUi.dp(a, 1)));
+        ImageView picture = icon(a, "update", 24);
+        picture.setBackground(PUi.round(PUi.col(a, R.color.bn_tint), PUi.dp(a, 14), 0, 0));
+        LinearLayout.LayoutParams picLp = new LinearLayout.LayoutParams(PUi.dp(a, 48), PUi.dp(a, 48));
+        picLp.setMarginEnd(PUi.dp(a, 14));
+        card.addView(picture, picLp);
+        LinearLayout words = new LinearLayout(a);
+        words.setOrientation(LinearLayout.VERTICAL);
+        TextView title = PUi.text(a, "Look for new kits", 16, R.color.bn_text, 700);
+        TextView detail = PUi.text(a, "Once a day on Wi-Fi, from peanuts-kits on GitHub", 13, R.color.bn_text_2, 400);
+        detail.setMaxLines(2);
+        words.addView(title);
+        PUi.add(words, detail, 3);
+        card.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Switch toggle = new Switch(a);
+        boolean initial = dev.peanuts.build.PnkFeedClient.feedAnswered(a)
+                ? dev.peanuts.build.PnkFeedClient.feedAllowed(a) : true;
+        toggle.setChecked(initial);
+        toggle.setContentDescription("Look for new Build Kits once a day on Wi-Fi");
+        card.addView(toggle, PUi.wrap());
+        body.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.setTag(toggle);
+        buttons.add(primary = main(a, "Continue", null, v -> {
+            dev.peanuts.build.KitsAhead.allow(a, toggle.isChecked());
+            go(a, Step.DONE);
+        }));
+    }
+
     /** The end: what is set up, and what was left (Settings › Console has it later); no button, it goes on by itself once the kernels have fallen */
     private static void done(Activity a, LinearLayout body, SetupSteps.State st, List<View> buttons) {
         Flow chips = new Flow(a);
@@ -673,11 +711,12 @@ final class SetupPage {
         switch (s) {
             case WELCOME:
                 e.title = "Welcome"; e.place = "Set up";
-                e.text = "Four steps, about a minute. Everything can be changed later in Settings.";
+                e.text = "Five steps, about a minute. Everything can be changed later in Settings.";
                 e.rows.add(new CharSequence[] {"File access", "Step 1"});
                 e.rows.add(new CharSequence[] {"Keys", "Step 2"});
                 e.rows.add(new CharSequence[] {"Firmware", "Step 3"});
                 e.rows.add(new CharSequence[] {"Your games", "Step 4"});
+                e.rows.add(new CharSequence[] {"Build Kit updates", "Step 5"});
                 e.keys.add(new String[] {"A", "Set up"});
                 break;
             case ACCESS:
@@ -705,6 +744,12 @@ final class SetupPage {
                 if (st.addonFolders > 0) e.rows.add(new CharSequence[] {"Update and DLC folders", String.valueOf(st.addonFolders)});
                 e.rows.add(new CharSequence[] {"Games found", String.valueOf(gamesFound())});
                 break;
+            case UPDATES:
+                e.title = "Build Kit updates"; e.place = place(s);
+                e.text = "Once a day, the app can check peanuts-kits on GitHub and download signed Build Kits on Wi-Fi. It asks before changing a game.";
+                e.rows.add(new CharSequence[] {"Automatic checks", dev.peanuts.build.PnkFeedClient.feedAllowed(a) ? "On" : "Off"});
+                e.rows.add(new CharSequence[] {"Network", "Wi-Fi only"});
+                break;
             default:
                 e.title = "All set"; e.place = "Set up";
                 e.text = "Your games show on Home now. Anything here can be changed later in Settings.";
@@ -719,7 +764,7 @@ final class SetupPage {
 
     // ---- Pieces ----
 
-    /** "Step 2 of 4" */
+    /** "Step 2 of 5" */
     private static String place(Step s) { return String.format(Locale.ROOT, "Step %d of %d", SetupSteps.number(s), SetupSteps.COUNTED.size()); }
 
     private enum Chip { NORMAL, ADD, DONE, WARN }
