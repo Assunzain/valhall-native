@@ -1,0 +1,69 @@
+name: Port Build Kit dari peanuts-native
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "Branch atau tag di Assunzain/peanuts-native"
+        required: true
+        default: "main"
+
+permissions:
+  contents: write
+
+jobs:
+  port:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Gabungkan ke branch baru
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+          SOURCE_URL: https://github.com/Assunzain/peanuts-native.git
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch --no-tags "$SOURCE_URL" "$SOURCE_REF"
+          SRC=$(git rev-parse FETCH_HEAD)
+          if ! git merge-base HEAD "$SRC" >/dev/null; then
+            echo "::error::Kedua repo tidak punya riwayat git bersama."
+            exit 1
+          fi
+
+          BRANCH="port-build-kit-$GITHUB_RUN_NUMBER"
+          git switch -c "$BRANCH"
+          git merge --squash "$SRC" || true
+
+          # Folder .github tetap milik repo ini: token bawaan Actions
+          # tidak boleh mengubah file workflow.
+          git rm -r -q -f --cached --ignore-unmatch .github
+          rm -rf .github
+          git checkout HEAD -- .github
+
+          CONFLICTS=$(git status --porcelain | grep -E '^(DD|AU|UD|UA|DU|AA|UU) ' || true)
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan untuk digabung." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git commit -q -m "Port Build Kit (.pnk) dari Assunzain/peanuts-native" \
+                        -m "Sumber: $SRC (GPL-3.0, kredit untuk kontributor Peanuts Native)"
+          git push origin "$BRANCH"
+
+          {
+            echo "## Branch: $BRANCH"
+            if [ -n "$CONFLICTS" ]; then
+              echo "**Masih ada konflik. Jangan di-merge dulu.**"
+              echo '```'
+              echo "$CONFLICTS"
+              echo '```'
+            else
+              echo "Tidak ada konflik. Lanjutkan dengan build APK untuk mengetesnya."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
