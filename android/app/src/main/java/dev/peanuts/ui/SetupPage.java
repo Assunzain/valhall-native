@@ -14,8 +14,6 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;\nimport android.widget.Switch;
-import android.widget.Switch;
 import android.widget.TextView;
 
 import dev.nxnative.android.R;
@@ -97,7 +95,6 @@ final class SetupPage {
         st.gameFolders = PeanutsPrefs.gameDirs(a).size();
         st.addonFolders = PeanutsPrefs.addonDirs(a).size();
         st.keysLater = PeanutsPrefs.setupMark(a, "keys_later");
-        st.firmwareLater = PeanutsPrefs.setupMark(a, "firmware_later");\n        st.lookForKits = PeanutsPrefs.kitsNext(a);
         st.furthest = SetupSteps.further(SetupSteps.of(PeanutsPrefs.setupStep(a)), SetupSteps.of(PeanutsPrefs.setupFurthest(a)));   // an older app's setup kept only its step
         return st;
     }
@@ -245,7 +242,6 @@ final class SetupPage {
     /** What a step shows, in one string: the same twice, and the step is not built again (Home builds its box on every scan, resume and stale check) */
     private static String signature(Activity a, Step s, SetupSteps.State st) {
         StringBuilder b = new StringBuilder(s.key);
-        b.append('|').append(st.keys).append(st.firmware).append(st.keysLater).append(st.firmwareLater).append(st.lookForKits).append(keysRejected).append(Environment.isExternalStorageManager());
         b.append('|').append(LibrarySettings.firmwareState()).append('|').append(PeanutsPrefs.firmwareDir(a));
         for (FolderKind k : new FolderKind[] {FolderKinds.GAMES, FolderKinds.ADDONS})
             for (String d : k.list(a)) b.append('|').append(k.key).append(':').append(d).append('=').append(holds(k, d));
@@ -624,8 +620,6 @@ final class SetupPage {
         }));
     }
 
-    /** The end: what is set up, and what was left (Settings › Console has it later); no button, it goes on by itself once the kernels have fallen */
-    private static void kits(Activity a, LinearLayout body, SetupSteps.State st, List<View> buttons) {\n        LinearLayout card = new LinearLayout(a);\n        card.setGravity(Gravity.CENTER_VERTICAL);\n        card.setPadding(PUi.dp(a, 16), PUi.dp(a, 14), PUi.dp(a, 16), PUi.dp(a, 14));\n        card.setBackground(PUi.round(PUi.col(a, R.color.bn_card), PUi.dp(a, 22), PUi.col(a, R.color.bn_card_stroke), PUi.dp(a, 1)));\n        LinearLayout words = new LinearLayout(a);\n        words.setOrientation(LinearLayout.VERTICAL);\n        TextView title = PUi.text(a, "Look for new kits", 16, R.color.bn_text, 700);\n        TextView detail = PUi.text(a, "Once a day on Wi-Fi, from peanuts-kits on GitHub", 14, R.color.bn_text_2, 400);\n        words.addView(title);\n        PUi.add(words, detail, 2);\n        card.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));\n        Switch toggle = new Switch(a);\n        toggle.setChecked(st.lookForKits);\n        toggle.setContentDescription("Look for new Build Kits automatically");\n        toggle.setOnCheckedChangeListener((button, checked) -> { PeanutsPrefs.kitsNext(a, checked); shown = null; Library.changed(a); });\n        card.addView(toggle, PUi.wrap());\n        body.addView(card, PUi.fill());\n        PUi.add(body, PUi.text(a, "Every kit is signed, and the app checks it before it uses it.", 13, R.color.bn_text_2, 400), 14);\n        buttons.add(primary = next(a, Step.KITS));\n    }\n\n    private static void done(Activity a, LinearLayout body, SetupSteps.State st, List<View> buttons) {
         Flow chips = new Flow(a);
         if (!st.keys) chips.addView(chip(a, "key", "Keys later: needed before your first build", null, Chip.WARN, null));
         if (!st.firmware) chips.addView(chip(a, "driver", "Firmware later: needed before your first build", null, Chip.WARN, null));
