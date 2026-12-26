@@ -567,6 +567,17 @@ final class KitsUi {
         LinearLayout rows = new LinearLayout(a);
         rows.setOrientation(LinearLayout.VERTICAL);
 
+        // PNK catalog action is always present in Kit-enabled builds, independently of whether
+        // this APK also carries legacy built-in kit metadata.
+        if (PnkFeedClient.feedAllowed(a)) {
+            PUi.Setting pnkUpdate = new PUi.Setting(a, "", "Build kit update", null)
+                    .value("Find a signed kit for this game or check for a newer release");
+            pnkUpdate.chevron(a);
+            pnkUpdate.view.setOnClickListener(Haptics.on(Haptics.Word.TICK,
+                    v -> checkAndUpdateKit(a, titleId, name, pack)));
+            rows.addView(pnkUpdate.view, PUi.fill());
+        }
+
         // First row mirrors Peanuts Native: a distinct remote-release/update action.
         String updateLine = mark != null
                 ? "Check signed releases for this game"
